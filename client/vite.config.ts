@@ -7,6 +7,11 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      "/api/live-ws": {
+        target: "ws://localhost:8080",
+        ws: true,
+        changeOrigin: false,
+      },
       "/api": {
         target: "http://localhost:8080",
         changeOrigin: true,

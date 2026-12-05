@@ -1,3 +1,4 @@
+import type { Recipe } from "@elunch/shared";
 import {
   Link,
   createRootRoute,
@@ -6,37 +7,20 @@ import {
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
 import { MacroPills, RecipeImage } from "./components/Macros";
+import { CookSession } from "./features/cook/CookSession";
+import { sampleRecipe } from "./features/cook/sampleRecipe";
 import { GroceriesPage } from "./features/groceries/GroceriesPage";
 import { PlanPage } from "./features/plan/PlanPage";
 import { SetupPage } from "./features/setup/SetupPage";
-import { getAllRecipes, getPlan, getSettings } from "./store/localStore";
-
-function PlaceholderCard({
-  slice,
-  title,
-  description,
-  children,
-}: {
-  slice: string;
-  title: string;
-  description: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <section className="card-surface rounded-2xl border border-slate-800 bg-slate-900 p-5">
-      <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
-        {slice}
-      </span>
-      <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-100">
-        {title}
-      </h1>
-      <p className="mt-2 text-sm leading-relaxed text-slate-300">
-        {description}
-      </p>
-      {children ? <div className="mt-4">{children}</div> : null}
-    </section>
-  );
-}
+import {
+  getAllRecipes,
+  getCookLog,
+  getGroceriesState,
+  getPlan,
+  getSettings,
+  saveCookLog,
+  saveGroceriesState,
+} from "./store/localStore";
 
 function HomePage() {
   const settings = getSettings();
@@ -160,7 +144,7 @@ function HomePage() {
           >
             Jump to Cook Mode
             <span className="mt-0.5 block text-xs font-normal text-slate-400">
-              Hands-free voice sous-chef
+              Hands-free voice cooking
             </span>
           </Link>
         </div>
@@ -171,43 +155,97 @@ function HomePage() {
 
 function CookPage() {
   const { recipeId } = cookRoute.useParams();
-  const recipe = getAllRecipes(getPlan()).find((item) => item.id === recipeId);
+  const recipe =
+    recipeId === sampleRecipe.id
+      ? sampleRecipe
+      : getAllRecipes(getPlan()).find((item) => item.id === recipeId);
+
+  const handleFlagMissingIngredient = (itemName: string) => {
+    const trimmed = itemName.trim();
+    if (!trimmed) return;
+    const prev = getGroceriesState();
+    const exists = prev.carriedOverMissing.some(
+      (entry) => entry.trim().toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (!exists) {
+      saveGroceriesState({
+        ...prev,
+        carriedOverMissing: [...prev.carriedOverMissing, trimmed],
+      });
+    }
+  };
+
+  const handleCompleteCooking = (cookedRecipe: Recipe) => {
+    const prev = getCookLog();
+    saveCookLog([
+      ...prev,
+      {
+        recipeId: cookedRecipe.id,
+        title: cookedRecipe.title,
+        cookedAtIso: new Date().toISOString(),
+        macros: cookedRecipe.macros,
+      },
+    ]);
+  };
+
+  const handleSavedTimePulse = (cookedRecipe: Recipe, savedTime: boolean) => {
+    const prev = getCookLog();
+    const lastIdx = [...prev]
+      .reverse()
+      .findIndex((entry) => entry.recipeId === cookedRecipe.id);
+    if (lastIdx === -1) return;
+    const actualIdx = prev.length - 1 - lastIdx;
+    const updated = prev.map((entry, idx) =>
+      idx === actualIdx
+        ? {
+            ...entry,
+            savedTimePulse: (savedTime ? "yes" : "no") as "yes" | "no",
+          }
+        : entry,
+    );
+    saveCookLog(updated);
+  };
 
   return (
-    <PlaceholderCard
-      slice="Voice Sous-Chef"
-      title={recipe ? recipe.title : "Hands-Free Voice Cooking"}
-      description={
-        recipe
-          ? `Voice sous-chef with timers and barge-in for this ${recipe.activeMinutes}m dish.`
-          : `Voice sous-chef with timers and barge-in for "${recipeId}".`
-      }
-    >
+    <div className="space-y-4">
       {recipe ? (
-        <div className="mb-4 space-y-3">
-          <RecipeImage
-            recipe={recipe}
-            className="h-44 w-full rounded-xl object-cover"
-          />
-          <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Per serving</span>
-              <span className="tabular-nums">
-                {recipe.activeMinutes}m • {recipe.steps.length} steps
-              </span>
+        <>
+          {recipe.id !== sampleRecipe.id ? (
+            <div className="space-y-2">
+              <RecipeImage
+                recipe={recipe}
+                className="h-44 w-full rounded-xl object-cover"
+              />
+              <MacroPills macros={recipe.macros} />
             </div>
-            <MacroPills macros={recipe.macros} />
-          </div>
-        </div>
-      ) : null}
-
+          ) : null}
+          <CookSession
+            key={recipe.id}
+            recipe={recipe}
+            onFlagMissingIngredient={handleFlagMissingIngredient}
+            onCompleteCooking={handleCompleteCooking}
+            onSavedTimePulse={handleSavedTimePulse}
+          />
+        </>
+      ) : (
+        <p className="text-sm text-slate-300">
+          Recipe unavailable.{" "}
+          <Link
+            to="/cook/$recipeId"
+            params={{ recipeId: sampleRecipe.id }}
+            className="font-semibold text-emerald-300 underline"
+          >
+            Cook the sample recipe
+          </Link>
+        </p>
+      )}
       <Link
         to="/plan"
-        className="inline-flex items-center rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500"
+        className="inline-flex rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-emerald-500/60"
       >
         Back to Plan
       </Link>
-    </PlaceholderCard>
+    </div>
   );
 }
 

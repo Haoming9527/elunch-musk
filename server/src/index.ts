@@ -1,15 +1,18 @@
+import "./env.js";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { healthRouter } from "./routes/health.js";
+import { attachLiveProxy } from "./live/liveProxy.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const server = http.createServer(app);
+attachLiveProxy(server);
 
 app.use(express.json());
 app.use(healthRouter);
