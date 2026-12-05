@@ -241,6 +241,17 @@ function getRecentCookedIds(cookLog: CookLog, nowMs: number): Set<string> {
   return recent;
 }
 
+function shuffle<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
 export function generateWeeklyPlan(
   recipes: Recipe[],
   settings: UserSettings,
@@ -263,8 +274,8 @@ export function generateWeeklyPlan(
   const recentIds = getRecentCookedIds(cookLog, nowMs);
   const allCookedIds = new Set(cookLog.map((entry) => entry.recipeId));
 
-  const fresh = eligible.filter((r) => !recentIds.has(r.id));
-  const recentlyCooked = eligible.filter((r) => recentIds.has(r.id));
+  const fresh = shuffle(eligible.filter((r) => !recentIds.has(r.id)));
+  const recentlyCooked = shuffle(eligible.filter((r) => recentIds.has(r.id)));
   const pool = [...fresh, ...recentlyCooked];
 
   const targetCount = Math.min(settings.mealsPerWeek, pool.length);
@@ -333,6 +344,52 @@ export function swapNewDish(
     recipeIds: nextRecipeIds,
     newDishId: replacement.id,
     newDishKept: false,
+  };
+}
+
+/**
+ * Returns carousel options for replacing `targetRecipeId`:
+ * the current recipe first, followed by all eligible recipes not used in other slots.
+ */
+export function getSwapCandidates(
+  plan: WeeklyPlan,
+  recipes: Recipe[],
+  settings: UserSettings,
+  targetRecipeId: string,
+): Recipe[] {
+  const otherSlotIds = new Set(plan.recipeIds.filter((id) => id !== targetRecipeId));
+  const current = recipes.find((r) => r.id === targetRecipeId);
+  const alternatives = recipes.filter(
+    (r) =>
+      r.id !== targetRecipeId &&
+      !otherSlotIds.has(r.id) &&
+      !matchesDietaryExclusions(r, settings.dietaryExclusions),
+  );
+  return current ? [current, ...alternatives] : alternatives;
+}
+
+/**
+ * Swaps any dish in `plan.recipeIds` with `replacementRecipeId`.
+ * Updates `newDishId` if the swapped dish was the highlighted New Dish.
+ */
+export function replaceMealInPlan(
+  plan: WeeklyPlan,
+  targetRecipeId: string,
+  replacementRecipeId: string,
+): WeeklyPlan {
+  if (targetRecipeId === replacementRecipeId) return plan;
+  if (plan.recipeIds.includes(replacementRecipeId)) return plan;
+
+  const nextRecipeIds = plan.recipeIds.map((id) =>
+    id === targetRecipeId ? replacementRecipeId : id,
+  );
+  const isNewDish = plan.newDishId === targetRecipeId;
+
+  return {
+    ...plan,
+    recipeIds: nextRecipeIds,
+    newDishId: isNewDish ? replacementRecipeId : plan.newDishId,
+    newDishKept: isNewDish ? false : plan.newDishKept,
   };
 }
 

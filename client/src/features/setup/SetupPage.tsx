@@ -22,7 +22,7 @@ const SHOP_DAYS = [
   { value: 6, short: "Sat", label: "Saturday" },
 ] as const;
 
-const MEAL_PRESETS = [3, 5, 7] as const;
+const MEAL_PRESETS = [2, 3, 5, 7] as const;
 
 const COMMON_EXCLUSIONS = [
   "Vegetarian",
@@ -51,7 +51,7 @@ export function SetupPage() {
   const [shopDay, setShopDay] = useState<number>(existing?.shopDay ?? 6);
   const [shopTime, setShopTime] = useState<string>(existing?.shopTime ?? "10:00");
   const [mealsPerWeek, setMealsPerWeek] = useState<number>(
-    existing?.mealsPerWeek ?? 5,
+    existing?.mealsPerWeek ?? 3,
   );
   const [exclusions, setExclusions] = useState<string[]>(
     existing?.dietaryExclusions ?? [],

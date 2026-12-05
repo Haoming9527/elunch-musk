@@ -44,7 +44,7 @@ export const UserSettingsSchema = z.object({
   shopDay: z.number().int().min(0).max(6), // 0=Sun..6=Sat
   shopTime: z.string(), // "10:00"
   nudgeLeadHours: z.number().default(16), // default: evening before
-  mealsPerWeek: z.number().int().min(1).max(14).default(5),
+  mealsPerWeek: z.number().int().min(1).max(14).default(3),
   dietaryExclusions: z.array(z.string()).default([]),
   timezone: z.string(),
   email: z.string().email().optional(),

@@ -94,21 +94,19 @@ Run the relevant slice checklists below whenever a new vertical slice is impleme
 #### 1. Fresh-Session Setup (<2 Minutes, Zero Login)
 - [ ] Open `http://localhost:5173` in a fresh Incognito/Private window (or clear `localStorage` keys `elunch_v1_*`).
 - [ ] Navigate to `/setup` (via Home CTA or bottom nav).
-- [ ] Pick a shop day (e.g., Saturday), shop time (e.g., `10:00`), meals per week (e.g., `5`), and optionally toggle 1–2 dietary exclusions (e.g., `Seafood`, `Dairy`).
-- [ ] Submit the form.
-  - **Expected:** Completes in <2 minutes with no login prompt, saves `elunch_v1_settings` and `elunch_v1_plan` in `localStorage`, and lands on `/plan`.
+- [ ] Confirm **Meals per week** defaults to `3` (and can be adjusted via stepper or `2 / 3 / 5 / 7` presets).
+- [ ] Pick a shop day, shop time, meals per week (`N`), and optionally toggle 1–2 dietary exclusions, then submit.
+  - **Expected:** Completes in <2 minutes with no login prompt, prepopulates Week 1 with `N` randomly chosen dishes saved in `localStorage`, and lands on `/plan`.
 
-#### 2. Weekly Plan, Macros & Novelty Mechanic (`/plan`)
-- [ ] Confirm `/plan` displays the configured number of meals (or max eligible meals if strict exclusions narrow the 10-recipe pool).
-- [ ] Confirm every meal card displays active time (`≤25 min`) and per-meal macro pills (`C / F / P` in grams).
-- [ ] Confirm the top cooked-macro summary card displays Today and This Week totals (`0g` before any cooks are logged).
-- [ ] Confirm **1 meal** is highlighted as the **New Dish** with **"Keep"** and **"Opt Out & Swap"** buttons.
-- [ ] Click **"Opt Out & Swap"**.
-  - **Expected:** The New Dish immediately swaps to a different eligible recipe with no duplicates in the weekly list.
-- [ ] Click **"Keep"** on the New Dish.
-  - **Expected:** Card updates to reflect the kept state.
+#### 2. Weekly Plan, Macro Chart & Swap Carousels (`/plan`)
+- [ ] Confirm `/plan` displays `N` dish cards with overhead dish photos, active time (`≤25m`), and icon-enhanced `C / F / P` macro pills.
+- [ ] Confirm the **Cooked Macros** section renders the SVG donut chart + proportion bar with `Today` / `Week` / `Planned` toggle.
+- [ ] On the highlighted **New Dish** card, swipe or click `‹` / `›` through the carousel options and click **"Pick This Dish"** on a different option.
+  - **Expected:** The New Dish swaps immediately with no duplicates; clicking **"Keep"** marks it kept.
+- [ ] On any other dish card in the week, click **"Swap"** to open its horizontal photo carousel and tap a replacement dish.
+  - **Expected:** That dish slot swaps cleanly with no duplicates.
 - [ ] Reload the page (`Cmd+R` / `F5`).
-  - **Expected:** The exact weekly plan (including the swapped/kept New Dish) persists from `localStorage`.
+  - **Expected:** The exact weekly plan (including all swapped/kept dishes) persists from `localStorage`.
 
 #### 3. Dietary Exclusions & Cook Route Link
 - [ ] Return to `/setup`, verify your saved preferences are pre-populated, toggle `Vegetarian`, and save.
