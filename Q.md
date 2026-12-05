@@ -131,7 +131,7 @@
 **Role:** VP of Engineering  
 **Goal:** Lock down technical stack, deployment/scheduler, Gemini Live audio architecture, nudge infra, and testing bar in **at most 5 questions** before writing a vertical-slice `IMPL.md`.
 
-**Status:** Pending (5 of max 5 engineering questions asked)
+**Status:** Complete (5 of 5 engineering questions answered)
 
 ### EQ1. Frontend + Backend Stack & Repo Shape
 **Why it matters:** Sets the project scaffolding, PWA tooling, TypeScript sharing between client and thin backend, and developer velocity.
@@ -142,7 +142,7 @@
 3. SvelteKit (TypeScript, Tailwind) — single full-stack app with PWA + server endpoints
 4. Vanilla / Preact lightweight PWA + Node.js/Express thin backend
 
-**Answer:** _Pending_
+**Answer:** React + TanStack (Vite + React + TanStack Router & TanStack Query) + simple Node.js/Express server to proxy LLM API calls and live voice models.
 
 ---
 
@@ -155,7 +155,7 @@
 3. Fly.io / Railway single container (Node + SQLite + in-process cron) — zero vendor lock-in
 4. Local dev first + `.ics` calendar file for early slices; defer server-side push/email scheduler to the final slice
 
-**Answer:** _Pending_
+**Answer:** Google Cloud Run as the host.
 
 ---
 
@@ -168,7 +168,7 @@
 3. Managed WebRTC bridge (LiveKit / Pipecat) for extra-resilient mobile network & echo handling (adds third-party dependency)
 4. Direct WebSocket with ephemeral tokens + fallback to browser Web Speech API (STT/TTS) if Gemini Live is unavailable
 
-**Answer:** _Pending_
+**Answer:** Fastest, most direct implementation (prototype; security is secondary) — Express WebSocket proxy to Gemini Live aligned with EQ1.
 
 ---
 
@@ -181,7 +181,7 @@
 3. Client-generated `.ics` calendar download only in v1 (zero email/DNS setup; Web Push for Android & installed iOS PWA)
 4. SMTP via personal Gmail / app password (dogfooding + 3-person test only)
 
-**Answer:** _Pending_
+**Answer:** Resend (simple REST API, free tier) + client-generated `.ics` calendar download.
 
 ---
 
@@ -194,4 +194,4 @@
 3. Speed-first prototype bar: TypeScript strict mode + Zod runtime validation + manual smoke tests per slice
 4. Contract-driven bar: Zod schemas + API contract tests + live Gemini smoke test script
 
-**Answer:** _Pending_
+**Answer:** Keep tests to smoke tests only.
