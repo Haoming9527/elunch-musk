@@ -157,6 +157,27 @@ Run the relevant slice checklists below whenever a new vertical slice is impleme
   - **Expected:** Expands vendor offers (FairPrice, RedMart, Shopee SG, Lazada SG) with real SGD prices and direct external links from `output/meal-prep-foods.json`.
 - [ ] Add an item via the quick **"+ Add item"** bar and confirm it appears in Fridge/Pantry + the bottom Shopping List and persists across reloads.
 
+---
+
+### Slice 3A: "AI Suggested Recipe" (Max 3 Questions)
+
+> **Prerequisite:** Set `GEMINI_API_KEY` in `.env` (or your shell) before running `npm run dev`.
+
+#### 1. 3-Question Flow (`POST /api/ai-recipe` + Modal on `/plan`)
+- [ ] Open `/plan` and tap **"✨ AI Recipe"**.
+  - **Expected:** Modal opens showing `Question 1 of 3` with tappable quick chips and a free-text input.
+- [ ] Answer up to 3 questions (using quick chips or custom text).
+  - **Expected:** Never asks a 4th question; returns a generated solo-portion (`≤25 min`, `≤8` ingredients) recipe preview card with `C / F / P` macro pills.
+
+#### 2. Add / Replace, Groceries Merge & Voice Cook Integration
+- [ ] Click **"Add to This Week"** (or **"Replace a Meal"** and pick an existing dish).
+  - **Expected:** Recipe appears on `/plan` with `C / F / P` macros and persists across reload (`elunch_v1_plan.customRecipes`).
+- [ ] Open `/groceries`.
+  - **Expected:** The AI recipe's ingredients are immediately merged into Fridge/Pantry and the bottom Shopping List.
+- [ ] Tap **Cook →** on the AI recipe card.
+  - **Expected:** Opens `/cook/<ai-recipe-id>` with a working Slice 1B voice cooking session.
+
+
 
 ## Weekly pre-shop reminders
 

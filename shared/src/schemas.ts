@@ -39,6 +39,7 @@ export const RecipeSchema = z.object({
   tags: z.array(z.string()),
   ingredients: z.array(IngredientSchema),
   steps: z.array(RecipeStepSchema),
+  imageUrl: z.string().optional(),
 });
 
 export type Recipe = z.infer<typeof RecipeSchema>;
@@ -138,3 +139,40 @@ export const GroceryItemSchema = z.object({
 });
 
 export type GroceryItem = z.infer<typeof GroceryItemSchema>;
+
+export const AiRecipeAnswerSchema = z.object({
+  question: z.string().min(1),
+  answer: z.string().min(1),
+});
+
+export type AiRecipeAnswer = z.infer<typeof AiRecipeAnswerSchema>;
+
+export const AiRecipeRequestSchema = z.object({
+  answers: z.array(AiRecipeAnswerSchema).max(3).default([]),
+  dietaryExclusions: z.array(z.string()).default([]),
+  existingTitles: z.array(z.string()).default([]),
+});
+
+export type AiRecipeRequest = z.infer<typeof AiRecipeRequestSchema>;
+
+export const AiRecipeQuestionResponseSchema = z.object({
+  status: z.literal("question"),
+  question: z.string().min(1),
+  quickChips: z.array(z.string().min(1)).min(2).max(5),
+});
+
+export type AiRecipeQuestionResponse = z.infer<typeof AiRecipeQuestionResponseSchema>;
+
+export const AiRecipeFinalResponseSchema = z.object({
+  status: z.literal("recipe"),
+  recipe: RecipeSchema,
+});
+
+export type AiRecipeFinalResponse = z.infer<typeof AiRecipeFinalResponseSchema>;
+
+export const AiRecipeResponseSchema = z.discriminatedUnion("status", [
+  AiRecipeQuestionResponseSchema,
+  AiRecipeFinalResponseSchema,
+]);
+
+export type AiRecipeResponse = z.infer<typeof AiRecipeResponseSchema>;
