@@ -9,6 +9,7 @@
     "dev": "vite dev --port 3000",
     "generate-routes": "vite build",
     "build": "vite build",
+    "start": "srvx --prod --host 0.0.0.0 --static ../client dist/server/server.js",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "@tanstack/react-start": "1.170.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "srvx": "^1.0.8",
     "tailwindcss": "^4.1.18"
   },
   "devDependencies": {
