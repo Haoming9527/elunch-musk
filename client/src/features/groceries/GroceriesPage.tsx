@@ -1,5 +1,4 @@
 import {
-  GROCERY_CATEGORIES,
   estimateGroceriesSpendSgd,
   mergeIngredients,
   type GroceriesState,
@@ -18,12 +17,18 @@ import {
   saveGroceriesState,
 } from "../../store/localStore";
 
-const AISLE_META: Record<GroceryCategory, { emoji: string; label: string }> = {
-  Produce: { emoji: "🥬", label: "Produce" },
-  Protein: { emoji: "🥩", label: "Protein" },
-  Dairy: { emoji: "🧀", label: "Dairy" },
+type KitchenZone = "Fridge" | "Pantry";
+
+const ZONE_META: Record<KitchenZone, { emoji: string; label: string }> = {
+  Fridge: { emoji: "🧊", label: "Fridge" },
   Pantry: { emoji: "🫙", label: "Pantry" },
 };
+
+const KITCHEN_ZONES: readonly KitchenZone[] = ["Fridge", "Pantry"];
+
+function categoryToZone(category: GroceryCategory): KitchenZone {
+  return category === "Pantry" ? "Pantry" : "Fridge";
+}
 
 function capitalizeName(name: string): string {
   const trimmed = name.trim();
@@ -40,6 +45,46 @@ function formatQuantity(quantity: number | null, unit: string): string {
 
 function formatSgd(amount: number): string {
   return `S$${amount.toFixed(2)}`;
+}
+
+function HaveBuySwitch({
+  isBuy,
+  itemName,
+  onToggle,
+}: {
+  isBuy: boolean;
+  itemName: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isBuy}
+      aria-label={`${itemName}: currently set to ${isBuy ? "Buy" : "Have"}`}
+      onClick={onToggle}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/70 px-2 py-1 text-[11px] font-semibold transition hover:border-emerald-500/60"
+    >
+      <span className={isBuy ? "text-slate-400" : "text-white"}>Have</span>
+      <span
+        aria-hidden="true"
+        className={
+          isBuy
+            ? "relative inline-flex h-4 w-7 items-center rounded-full bg-emerald-500 transition-colors"
+            : "relative inline-flex h-4 w-7 items-center rounded-full bg-slate-700 transition-colors"
+        }
+      >
+        <span
+          className={
+            isBuy
+              ? "inline-block h-3 w-3 translate-x-3.5 rounded-full bg-slate-950 shadow-sm transition-transform"
+              : "inline-block h-3 w-3 translate-x-0.5 rounded-full bg-slate-200 shadow-sm transition-transform"
+          }
+        />
+      </span>
+      <span className={isBuy ? "text-emerald-300" : "text-slate-400"}>Buy</span>
+    </button>
+  );
 }
 
 function VendorOffersDrawer({
@@ -135,157 +180,143 @@ function VendorOffersDrawer({
   );
 }
 
-function GroceryItemRow({
+function KitchenCheckRow({
   item,
   isOwned,
-  isInCart,
-  isExpanded,
   onToggleOwned,
-  onToggleInCart,
-  onToggleExpand,
   onRemoveCarriedOver,
 }: {
   item: GroceryItem;
   isOwned: boolean;
-  isInCart: boolean;
-  isExpanded: boolean;
   onToggleOwned: () => void;
-  onToggleInCart: () => void;
-  onToggleExpand: () => void;
   onRemoveCarriedOver: () => void;
+}) {
+  const qtyText = formatQuantity(item.quantity, item.unit);
+
+  return (
+    <li
+      className={
+        isOwned
+          ? "flex items-center justify-between gap-2.5 rounded-xl border border-slate-800/60 bg-slate-950/40 px-3 py-2.5 opacity-65 transition"
+          : "flex items-center justify-between gap-2.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5 transition"
+      }
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span
+            className={
+              isOwned
+                ? "text-sm font-medium text-slate-400 line-through"
+                : "text-sm font-semibold text-white"
+            }
+          >
+            {capitalizeName(item.name)}
+          </span>
+          {qtyText ? (
+            <span
+              className={
+                isOwned
+                  ? "text-xs text-slate-400 line-through tabular-nums"
+                  : "text-xs font-medium text-slate-300 tabular-nums"
+              }
+            >
+              {qtyText}
+            </span>
+          ) : null}
+        </div>
+
+        {item.isCarriedOver ? (
+          <span className="mt-1 inline-block rounded-full border border-amber-300/35 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+            Carried over
+          </span>
+        ) : null}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5">
+        <HaveBuySwitch
+          isBuy={!isOwned}
+          itemName={capitalizeName(item.name)}
+          onToggle={onToggleOwned}
+        />
+
+        {item.isCarriedOver ? (
+          <button
+            type="button"
+            onClick={onRemoveCarriedOver}
+            aria-label={`Remove ${item.name}`}
+            title={`Remove ${item.name}`}
+            className="flex h-6 w-6 items-center justify-center rounded-lg border border-slate-700 bg-slate-800/70 text-xs font-bold text-slate-400 transition hover:border-rose-500/50 hover:text-rose-200"
+          >
+            ×
+          </button>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function ShoppingListRow({
+  item,
+  isExpanded,
+  onToggleExpand,
+  onMarkHave,
+}: {
+  item: GroceryItem;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  onMarkHave: () => void;
 }) {
   const qtyText = formatQuantity(item.quantity, item.unit);
   const catalogMatch = item.catalogMatch;
   const hasPrice = catalogMatch?.bestPriceSgd != null;
 
   return (
-    <li
-      className={
-        isOwned
-          ? "rounded-xl border border-slate-800/60 bg-slate-950/40 px-3 py-2.5 opacity-65 transition"
-          : isInCart
-            ? "rounded-xl border border-sky-300/35 bg-slate-900/90 px-3 py-2.5 transition"
-            : "rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5 transition"
-      }
-    >
-      <div className="flex items-start gap-2.5">
-        {/* Tap checkbox + name to toggle Already Have */}
-        <button
-          type="button"
-          onClick={onToggleOwned}
-          aria-pressed={isOwned}
-          className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
-        >
-          <span
-            aria-hidden="true"
-            className={
-              isOwned
-                ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-emerald-400 bg-emerald-500 text-xs font-bold text-slate-950"
-                : isInCart
-                  ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-sky-300 bg-sky-300/20 text-xs font-bold text-sky-300"
-                  : "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-slate-700 bg-slate-950/70"
-            }
-          >
-            {isOwned ? "✓" : isInCart ? "•" : ""}
-          </span>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span
-                className={
-                  isOwned
-                    ? "text-sm font-medium text-slate-400 line-through"
-                    : "text-sm font-semibold text-white"
-                }
-              >
-                {capitalizeName(item.name)}
-              </span>
-              {qtyText ? (
-                <span
-                  className={
-                    isOwned
-                      ? "text-xs text-slate-400 line-through tabular-nums"
-                      : "text-xs font-medium text-slate-300 tabular-nums"
-                  }
-                >
-                  {qtyText}
-                </span>
-              ) : null}
-            </div>
-
-            {item.isCarriedOver ? (
-              <span className="mt-1 inline-block rounded-full border border-amber-300/35 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
-                Carried over
+    <li className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-sm font-semibold text-white">
+              {capitalizeName(item.name)}
+            </span>
+            {qtyText ? (
+              <span className="text-xs font-medium text-slate-300 tabular-nums">
+                {qtyText}
               </span>
             ) : null}
           </div>
-        </button>
+        </div>
 
-        {/* Action pills */}
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onToggleOwned}
-            aria-pressed={isOwned}
-            className={
-              isOwned
-                ? "rounded-lg border border-emerald-500/50 bg-emerald-500/20 px-2 py-1 text-[11px] font-semibold text-emerald-300 transition"
-                : "rounded-lg border border-slate-700 bg-slate-800/70 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/50 hover:text-emerald-300"
-            }
-          >
-            Have
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleInCart}
-            aria-pressed={isInCart}
-            className={
-              isInCart
-                ? "rounded-lg border border-sky-300/60 bg-sky-300/20 px-2 py-1 text-[11px] font-semibold text-sky-300 transition"
-                : "rounded-lg border border-slate-700 bg-slate-800/70 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-sky-300/50 hover:text-sky-300"
-            }
-          >
-            Cart
-          </button>
-
-          {item.isCarriedOver ? (
+          {hasPrice && catalogMatch ? (
             <button
               type="button"
-              onClick={onRemoveCarriedOver}
-              aria-label={`Remove ${item.name}`}
-              title={`Remove ${item.name}`}
-              className="flex h-6 w-6 items-center justify-center rounded-lg border border-slate-700 bg-slate-800/70 text-xs font-bold text-slate-400 transition hover:border-rose-500/50 hover:text-rose-200"
+              onClick={onToggleExpand}
+              aria-expanded={isExpanded}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-700/90 bg-slate-900/90 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 tabular-nums transition hover:border-emerald-500/60"
             >
-              ×
+              <span>
+                ~{formatSgd(catalogMatch.bestPriceSgd!)}
+                {catalogMatch.bestVendorLabel
+                  ? ` · ${catalogMatch.bestVendorLabel}`
+                  : ""}
+              </span>
+              <span aria-hidden="true" className="text-[10px] text-slate-400">
+                {isExpanded ? "▴" : "▾"}
+              </span>
             </button>
           ) : null}
+
+          <button
+            type="button"
+            onClick={onMarkHave}
+            title={`Mark ${item.name} as Have`}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/60 hover:text-emerald-300"
+          >
+            Got it
+          </button>
         </div>
       </div>
 
-      {/* Clickable SG Price Pill */}
-      {hasPrice && catalogMatch ? (
-        <div className="mt-2 pl-7">
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            aria-expanded={isExpanded}
-            className="inline-flex items-center gap-1 rounded-full border border-slate-700/90 bg-slate-950/70 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 tabular-nums transition hover:border-emerald-500/60"
-          >
-            <span>
-              ~{formatSgd(catalogMatch.bestPriceSgd!)}
-              {catalogMatch.bestVendorLabel
-                ? ` · ${catalogMatch.bestVendorLabel}`
-                : ""}
-            </span>
-            <span aria-hidden="true" className="text-[10px] text-slate-400">
-              {isExpanded ? "▴" : "▾"}
-            </span>
-          </button>
-        </div>
-      ) : null}
-
-      {/* Expandable 4-Vendor SG Drawer */}
       {isExpanded && catalogMatch && catalogMatch.vendorOffers.length > 0 ? (
         <VendorOffersDrawer
           offers={catalogMatch.vendorOffers}
@@ -326,8 +357,8 @@ export function GroceriesPage() {
           Your shopping list starts with a weekly plan
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
-          Set up your lunch preferences first and we will merge every ingredient
-          by aisle with Singapore grocery price estimates.
+          Set up your lunch preferences first and we will sort every ingredient
+          into Fridge &amp; Pantry with Singapore prices.
         </p>
         <Link
           to="/setup"
@@ -352,15 +383,9 @@ export function GroceriesPage() {
   );
 
   const ownedSet = new Set(groceriesState.checkedOwned);
-  const inCartSet = new Set(groceriesState.checkedInCart);
-
-  const leftToBuyCount = items.filter(
-    (item) => !ownedSet.has(item.key) && !inCartSet.has(item.key),
-  ).length;
-
-  const hasAnyChecked =
-    groceriesState.checkedOwned.length > 0 ||
-    groceriesState.checkedInCart.length > 0;
+  const shoppingListItems = items.filter((item) => !ownedSet.has(item.key));
+  const toBuyCount = shoppingListItems.length;
+  const hasAnyOwned = groceriesState.checkedOwned.length > 0;
 
   const spendEstimate = estimateGroceriesSpendSgd(
     items,
@@ -380,20 +405,7 @@ export function GroceriesPage() {
     });
   };
 
-  const handleToggleInCart = (key: string) => {
-    updateGroceriesState((prev) => {
-      const exists = prev.checkedInCart.includes(key);
-      return {
-        ...prev,
-        checkedInCart: exists
-          ? prev.checkedInCart.filter((itemKey) => itemKey !== key)
-          : [...prev.checkedInCart, key],
-        checkedOwned: prev.checkedOwned.filter((itemKey) => itemKey !== key),
-      };
-    });
-  };
-
-  const handleClearChecks = () => {
+  const handleResetAllToBuy = () => {
     updateGroceriesState((prev) => ({
       ...prev,
       checkedOwned: [],
@@ -438,19 +450,17 @@ export function GroceriesPage() {
     }));
   };
 
-  const groupedByAisle = GROCERY_CATEGORIES.map((category) => {
-    const categoryItems = items.filter((item) => item.category === category);
-    const activeItems = categoryItems.filter((item) => !ownedSet.has(item.key));
-    const ownedItems = categoryItems.filter((item) => ownedSet.has(item.key));
-    const sortedItems = [...activeItems, ...ownedItems];
-    const remainingInAisle = categoryItems.filter(
-      (item) => !ownedSet.has(item.key) && !inCartSet.has(item.key),
-    ).length;
+  const groupedByZone = KITCHEN_ZONES.map((zone) => {
+    const zoneItems = items.filter(
+      (item) => categoryToZone(item.category) === zone,
+    );
+    const toBuyInZone = zoneItems.filter((item) => !ownedSet.has(item.key));
+    const haveInZone = zoneItems.filter((item) => ownedSet.has(item.key));
 
     return {
-      category,
-      items: sortedItems,
-      remainingInAisle,
+      zone,
+      items: [...toBuyInZone, ...haveInZone],
+      toBuyCount: toBuyInZone.length,
     };
   }).filter((group) => group.items.length > 0);
 
@@ -461,14 +471,14 @@ export function GroceriesPage() {
         <div className="flex items-start justify-between gap-2">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-white">
-              Groceries
+              Kitchen Check &amp; Groceries
             </h1>
             <p className="mt-0.5 text-xs text-slate-400">
               {plannedRecipes.length > 0
-                ? `Auto-merged from ${plannedRecipes.length} planned ${
+                ? `${plannedRecipes.length} planned ${
                     plannedRecipes.length === 1 ? "dish" : "dishes"
-                  }`
-                : "Custom shopping items"}
+                  } · toggle Have / Buy`
+                : "Toggle Have / Buy"}
             </p>
           </div>
 
@@ -479,22 +489,25 @@ export function GroceriesPage() {
             >
               Plan
             </Link>
-            {hasAnyChecked ? (
+            {hasAnyOwned ? (
               <button
                 type="button"
-                onClick={handleClearChecks}
+                onClick={handleResetAllToBuy}
                 className="rounded-xl border border-slate-700/80 bg-slate-950/60 px-2.5 py-1.5 text-xs font-medium text-slate-400 transition hover:border-slate-600 hover:text-slate-200"
               >
-                Clear checks
+                Reset
               </button>
             ) : null}
           </div>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 tabular-nums">
-            {leftToBuyCount} left to buy
-          </span>
+          <a
+            href="#shopping-list"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 tabular-nums transition hover:bg-emerald-500/25"
+          >
+            {toBuyCount} to buy ↓
+          </a>
 
           {spendEstimate.matchedCount > 0 ? (
             <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-950/70 px-3 py-1 text-xs font-semibold text-slate-200 tabular-nums">
@@ -527,45 +540,36 @@ export function GroceriesPage() {
         </button>
       </form>
 
-      {/* Aisle-Grouped Checklist */}
-      {groupedByAisle.length === 0 ? (
+      {/* Kitchen Check: Fridge & Pantry */}
+      {groupedByZone.length === 0 ? (
         <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-center">
           <p className="text-sm font-medium text-slate-300">
             No ingredients on your list yet.
           </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Add dishes on your weekly plan or type a custom item above.
-          </p>
         </section>
       ) : (
         <div className="space-y-4">
-          {groupedByAisle.map(({ category, items: aisleItems, remainingInAisle }) => {
-            const meta = AISLE_META[category];
+          {groupedByZone.map(({ zone, items: zoneItems, toBuyCount: zoneBuyCount }) => {
+            const meta = ZONE_META[zone];
             return (
-              <section key={category} aria-label={`${meta.label} aisle`}>
+              <section key={zone} aria-label={`${meta.label} check`}>
                 <div className="mb-2 flex items-center justify-between px-1">
                   <h2 className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-white">
                     <span aria-hidden="true">{meta.emoji}</span>
                     <span>{meta.label}</span>
                   </h2>
                   <span className="text-xs font-semibold text-slate-400 tabular-nums">
-                    {remainingInAisle > 0
-                      ? `${remainingInAisle} left`
-                      : "All set"}
+                    {zoneBuyCount > 0 ? `${zoneBuyCount} to buy` : "All set"}
                   </span>
                 </div>
 
                 <ul className="space-y-2">
-                  {aisleItems.map((item) => (
-                    <GroceryItemRow
+                  {zoneItems.map((item) => (
+                    <KitchenCheckRow
                       key={item.key}
                       item={item}
                       isOwned={ownedSet.has(item.key)}
-                      isInCart={inCartSet.has(item.key)}
-                      isExpanded={Boolean(expandedKeys[item.key])}
                       onToggleOwned={() => handleToggleOwned(item.key)}
-                      onToggleInCart={() => handleToggleInCart(item.key)}
-                      onToggleExpand={() => handleToggleExpand(item.key)}
                       onRemoveCarriedOver={() => handleRemoveCarriedOver(item)}
                     />
                   ))}
@@ -575,6 +579,46 @@ export function GroceriesPage() {
           })}
         </div>
       )}
+
+      {/* Bottom Shopping List (Only Items Set to Buy) */}
+      <section
+        id="shopping-list"
+        aria-label="Shopping list"
+        className="rounded-2xl border border-emerald-500/40 bg-slate-900/80 p-4 shadow-sm"
+      >
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-1.5 text-base font-bold tracking-tight text-white">
+            <span aria-hidden="true">🛒</span>
+            <span>Shopping List</span>
+          </h2>
+          <div className="flex items-center gap-2 text-xs font-semibold tabular-nums">
+            <span className="text-emerald-300">{toBuyCount} items</span>
+            {spendEstimate.matchedCount > 0 && toBuyCount > 0 ? (
+              <span className="text-slate-400">
+                · {formatSgd(spendEstimate.totalSgd)}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {shoppingListItems.length === 0 ? (
+          <p className="rounded-xl border border-slate-800/80 bg-slate-950/50 px-3 py-4 text-center text-xs font-medium text-emerald-300">
+            Nothing to buy — your fridge and pantry are stocked!
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {shoppingListItems.map((item) => (
+              <ShoppingListRow
+                key={item.key}
+                item={item}
+                isExpanded={Boolean(expandedKeys[item.key])}
+                onToggleExpand={() => handleToggleExpand(item.key)}
+                onMarkHave={() => handleToggleOwned(item.key)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
