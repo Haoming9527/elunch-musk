@@ -33,7 +33,7 @@ export function createCookingRig(): CookingRigHandle {
   for (let i = 0; i < moteCount; i++) {
     motePos[i * 3 + 0] = (Math.random() - 0.5) * 14;
     motePos[i * 3 + 1] = (Math.random() - 0.5) * 8;
-    motePos[i * 3 + 2] = 4 - Math.random() * 36;
+    motePos[i * 3 + 2] = 4 - Math.random() * 46;
     moteSeed[i] = Math.random();
   }
   const moteGeo = new THREE.BufferGeometry();
@@ -58,7 +58,7 @@ export function createCookingRig(): CookingRigHandle {
         p.x += cos(uTime * 0.35 + aSeed * 9.0) * 0.22;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float dist = -mv.z;
-        vAlpha = smoothstep(26.0, 4.0, dist) * smoothstep(0.6, 2.5, dist) * 0.55;
+        vAlpha = (1.0 - smoothstep(4.0, 26.0, dist)) * smoothstep(0.6, 2.5, dist) * 0.55;
         gl_PointSize = clamp((18.0 + aSeed * 22.0) / max(dist, 1.0), 1.5, 9.0);
         gl_Position = projectionMatrix * mv;
       }
@@ -90,20 +90,20 @@ export function createCookingRig(): CookingRigHandle {
   const zEnd = -12.35; // Converges right above skillet at z = -12.8
 
   // Shared geometries & materials for appetising 3D chicken & broccoli
-  const chickenGeo = new THREE.DodecahedronGeometry(0.19, 1);
+  const chickenGeo = new THREE.DodecahedronGeometry(0.16, 2);
   chickenGeo.scale(1.35, 0.72, 0.95);
 
-  const floretCrownGeo = new THREE.IcosahedronGeometry(0.16, 1);
-  const floretLobeGeo = new THREE.SphereGeometry(0.105, 10, 8);
+  const floretCrownGeo = new THREE.IcosahedronGeometry(0.14, 2);
+  const floretLobeGeo = new THREE.SphereGeometry(0.09, 16, 12);
   const floretStalkGeo = new THREE.CylinderGeometry(0.045, 0.065, 0.18, 8);
 
   const riceGrainGeo = new THREE.CapsuleGeometry(0.028, 0.075, 4, 8);
-  const rungGeo = new THREE.CylinderGeometry(0.012, 0.012, 1, 6);
+  const rungGeo = new THREE.CylinderGeometry(0.004, 0.004, 1, 6);
   rungGeo.rotateZ(Math.PI * 0.5);
 
   const broccoliCrownMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color("#1ea34a"),
-    roughness: 0.52,
+    roughness: 0.8,
     metalness: 0.05,
     emissive: new THREE.Color("#072e18"),
     emissiveIntensity: 0.35,
@@ -153,8 +153,8 @@ export function createCookingRig(): CookingRigHandle {
     const searCol = new THREE.Color("#e58e26");
     const cMat = new THREE.MeshStandardMaterial({
       color: rawCol.clone().lerp(searCol, smoothstep(0.45, 1.0, t)),
-      roughness: 0.34,
-      metalness: 0.08,
+      roughness: 0.66,
+      metalness: 0.02,
       emissive: new THREE.Color("#5c2406"),
       emissiveIntensity: 0.18 + t * 0.25,
     });
@@ -288,7 +288,7 @@ export function createCookingRig(): CookingRigHandle {
   // ---------------------------------------------------------------------------
   const collisionOrigin = new THREE.Vector3(0, -0.78, -12.65);
 
-  const shockGeo = new THREE.RingGeometry(0.18, 0.34, 48);
+  const shockGeo = new THREE.RingGeometry(0.18, 0.195, 64);
   const shockMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color("#ffb03a"),
     transparent: true,
@@ -484,7 +484,7 @@ export function createCookingRig(): CookingRigHandle {
     const mesh = new THREE.Mesh(steamPlaneGeo, sMat);
     const baseX = (seed - 0.5) * 3.8 + side * 0.45;
     const baseY = -1.2 + (i / 20) * 2.6;
-    const baseZ = -18.2 - (i / 20) * 6.8;
+    const baseZ = -27.2 - (i / 20) * 6.8;
     mesh.position.set(baseX, baseY, baseZ);
     steamGroup.add(mesh);
     steamPuffs.push({ mesh, baseX, baseY, baseZ, side, seed });
@@ -552,7 +552,7 @@ export function createCookingRig(): CookingRigHandle {
           const distAB = Math.hypot(dx, dy);
           node.rungMesh.scale.set(Math.max(distAB, 0.001), 1, 1);
           node.rungMesh.rotation.z = Math.atan2(dy, dx);
-          (node.rungMesh.material as THREE.MeshBasicMaterial).opacity = 0.38 * helixVis;
+          (node.rungMesh.material as THREE.MeshBasicMaterial).opacity = 0.20 * helixVis;
 
           const scaleFade = helixVis * (1 - collapse * 0.45);
           node.chickenMesh.scale.setScalar((0.85 + (i % 3) * 0.14) * scaleFade);
@@ -595,15 +595,15 @@ export function createCookingRig(): CookingRigHandle {
       if (shockRing.visible) {
         const sScale = 0.6 + burstProgress * 9.5;
         shockRing.scale.setScalar(sScale);
-        shockMat.opacity = (1 - burstProgress) * burstVis * 0.85;
+        shockMat.opacity = (1 - burstProgress) * burstVis * (1 - smoothstep(0.53, 0.58, p)) * 0.65;
       }
 
       // Flash point light
       flashLight.intensity = Math.sin(burstProgress * Math.PI) * burstVis * 26;
 
-      // --- Volumetric Steam Clouds (billow at p: 0.66 -> 0.76, part & clear at p: 0.75 -> 0.86) ---
-      const steamBuild = smoothstep(0.64, 0.73, p);
-      const steamClear = smoothstep(0.74, 0.86, p);
+      // Steam carries the seasoning flourish into the final lunchbox reveal.
+      const steamBuild = smoothstep(0.82, 0.90, p);
+      const steamClear = smoothstep(0.90, 0.97, p);
       const steamOpacity = steamBuild * (1 - steamClear) * 0.52;
       steamGroup.visible = steamOpacity > 0.005;
 

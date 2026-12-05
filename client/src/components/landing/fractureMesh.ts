@@ -3,6 +3,8 @@ import * as THREE from "three";
 export interface FracturedPlateHandle {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   setProgress: (fracture: number, opacity: number, time: number, hoverParallaxX: number, hoverParallaxY: number) => void;
+  setDaylight: (enabled: boolean) => void;
+  setTexture: (texture: THREE.Texture) => void;
   dispose: () => void;
 }
 
@@ -160,6 +162,7 @@ export function createFracturedScenePlate(
 
   const material = new THREE.ShaderMaterial({
     transparent: true,
+    toneMapped: false,
     depthWrite: true,
     side: THREE.DoubleSide,
     uniforms: {
@@ -167,6 +170,7 @@ export function createFracturedScenePlate(
       uFracture: { value: 0 },
       uOpacity: { value: 1 },
       uTime: { value: 0 },
+      uDaylight: { value: 1 },
       uAccentMix: { value: accentMix },
       uParallax: { value: new THREE.Vector2(0, 0) },
     },
@@ -228,7 +232,7 @@ export function createFracturedScenePlate(
         // Subtle breathing & pointer parallax when intact
         vec3 intactShift = vec3(
           uParallax.x * 0.18 * (1.0 - f),
-          uParallax.y * 0.12 * (1.0 - f) + sin(uTime * 1.3 + aCenter.x * 0.6) * 0.015 * (1.0 - f),
+          uParallax.y * 0.12 * (1.0 - f) + sin(uTime * 1.3 + position.x * 0.6) * 0.015 * (1.0 - f),
           0.0
         );
 
@@ -241,6 +245,7 @@ export function createFracturedScenePlate(
       uniform float uFracture;
       uniform float uOpacity;
       uniform float uAccentMix;
+      uniform float uDaylight;
 
       varying vec2 vUv;
       varying vec3 vBary;
@@ -251,10 +256,10 @@ export function createFracturedScenePlate(
       void main() {
         vec4 tex = texture2D(uMap, vUv);
 
-        // Soft cinema vignette on plate edges so it blends seamlessly into #05080f dark kitchen
+        // A narrow daylight edge avoids the milky halo of fading a dark photo into white.
         vec2 centered = (vUv - 0.5) * 2.0;
-        float edgeX = smoothstep(1.02, 0.74, abs(centered.x));
-        float edgeY = smoothstep(1.02, 0.72, abs(centered.y));
+        float edgeX = 1.0 - smoothstep(mix(0.82, 0.965, uDaylight), 1.005, abs(centered.x));
+        float edgeY = 1.0 - smoothstep(mix(0.80, 0.95, uDaylight), 1.005, abs(centered.y));
         float plateMask = edgeX * edgeY;
 
         // Barycentric distance to shard edge for glowing fracture seams
@@ -269,9 +274,16 @@ export function createFracturedScenePlate(
         // Specular shard glint as pieces rotate in 3D
         float spec = pow(max(0.0, abs(vNormalView.z)), 5.0) * smoothstep(0.05, 0.45, vLocalFrac) * 0.35;
 
-        vec3 color = tex.rgb;
-        // Slight warm contrast boost for food richness
-        color = pow(color, vec3(0.96)) * 1.05;
+        // Photographic exposure curves lift midtones without laying grey over the blacks.
+        // Warm directional key light keeps skin and food luminous in either theme.
+        float luminance = dot(tex.rgb, vec3(0.2126, 0.7152, 0.0722));
+        // Limit shadow gain and neutralise deep-shadow chroma to avoid revealing colour noise.
+        vec3 cleanColor = mix(vec3(luminance), tex.rgb, mix(0.45, 1.0, smoothstep(0.005, 0.09, luminance)));
+        float nightGain = min(pow(max(luminance, 0.0001), 0.86) / max(luminance, 0.0001), 2.0);
+        vec3 night = cleanColor * nightGain * vec3(1.10, 1.07, 1.035);
+        // Daylight is a dedicated image edit, so display its authored lighting faithfully.
+        vec3 daylight = tex.rgb;
+        vec3 color = mix(night, daylight, uDaylight);
         color += seamColor * seam * 1.65;
         color += mix(amber, teal, 0.35) * spec;
 
@@ -284,6 +296,7 @@ export function createFracturedScenePlate(
 
         if (alpha < 0.008) discard;
         gl_FragColor = vec4(color, alpha);
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -292,6 +305,12 @@ export function createFracturedScenePlate(
 
   return {
     mesh,
+    setDaylight(enabled) {
+      material.uniforms.uDaylight!.value = enabled ? 1 : 0;
+    },
+    setTexture(nextTexture) {
+      material.uniforms.uMap!.value = nextTexture;
+    },
     setProgress(fracture, opacity, time, hoverParallaxX, hoverParallaxY) {
       material.uniforms.uFracture!.value = THREE.MathUtils.clamp(fracture, 0, 1);
       material.uniforms.uOpacity!.value = THREE.MathUtils.clamp(opacity, 0, 1);
