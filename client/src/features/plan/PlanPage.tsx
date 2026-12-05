@@ -8,7 +8,7 @@ import {
   type WeeklyPlan,
 } from "@elunch/shared";
 import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { Suspense, lazy, useRef, useState } from "react";
 import {
   CookedMacroChart,
   MacroPills,
@@ -22,6 +22,8 @@ import {
   savePlan,
 } from "../../store/localStore";
 import { AiRecipeModal } from "./AiRecipeModal";
+
+const ExplodableDish3D = lazy(() => import("./ExplodableDish3D"));
 
 function NewDishCarouselCard({
   candidates,
@@ -43,6 +45,7 @@ function NewDishCarouselCard({
   onKeep: () => void;
 }) {
   const touchStartX = useRef<number | null>(null);
+  const [show3D, setShow3D] = useState(false);
 
   const safeIndex =
     candidates.length > 0
@@ -65,85 +68,153 @@ function NewDishCarouselCard({
       aria-label="Dish carousel"
       className="card-surface overflow-hidden rounded-2xl border border-emerald-500/40 bg-slate-900"
     >
-      {/* Swipeable / Clickable Photo Carousel */}
-      <div
-        className="relative select-none"
-        onTouchStart={(e) => {
-          touchStartX.current = e.touches[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(e) => {
-          if (touchStartX.current === null) return;
-          const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-          const dx = endX - touchStartX.current;
-          touchStartX.current = null;
-          if (Math.abs(dx) >= 40) {
-            step(dx < 0 ? 1 : -1);
-          }
-        }}
-      >
-        <RecipeImage
-          recipe={activeRecipe}
-          className="h-48 w-full object-cover transition-opacity duration-200"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-
-        {/* Top badges */}
-        <div className="pointer-events-none absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/65 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
-            {isViewingCurrent
-              ? isKept
-                ? "New Dish • Kept ✓"
-                : "New Dish"
-              : isInMoreThisWeek
-                ? "In This Week"
-                : "Option"}
-          </span>
-          <span className="rounded-full border border-white/20 bg-black/65 px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums backdrop-blur-sm">
-            {activeRecipe.activeMinutes}m
-          </span>
-        </div>
-
-        {/* Left / Right carousel arrows */}
-        {canBrowse ? (
-          <>
-            <button
-              type="button"
-              aria-label="Previous dish option"
-              onClick={() => step(-1)}
-              className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-black/80"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              aria-label="Next dish option"
-              onClick={() => step(1)}
-              className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-black/80"
-            >
-              ›
-            </button>
-          </>
-        ) : null}
-
-        {/* Dot indicators */}
-        {canBrowse ? (
-          <div className="absolute bottom-2.5 left-0 right-0 flex items-center justify-center gap-1.5">
-            {candidates.map((recipe, idx) => (
+      {/* Swipeable / Clickable Photo Carousel or Interactive 3D Layers */}
+      {show3D ? (
+        <div className="relative">
+          {/* Top overlay bar for 3D mode */}
+          <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/90 px-3 py-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+              {isViewingCurrent
+                ? isKept
+                  ? "New Dish • Kept ✓"
+                  : "New Dish"
+                : isInMoreThisWeek
+                  ? "In This Week"
+                  : "Option"}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {canBrowse ? (
+                <div className="inline-flex items-center overflow-hidden rounded-full border border-slate-700 bg-slate-900">
+                  <button
+                    type="button"
+                    aria-label="Previous dish option"
+                    onClick={() => step(-1)}
+                    className="px-2 py-0.5 text-xs font-bold text-slate-200 transition hover:bg-slate-800 hover:text-emerald-300"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next dish option"
+                    onClick={() => step(1)}
+                    className="border-l border-slate-700 px-2 py-0.5 text-xs font-bold text-slate-200 transition hover:bg-slate-800 hover:text-emerald-300"
+                  >
+                    ›
+                  </button>
+                </div>
+              ) : null}
               <button
-                key={recipe.id}
                 type="button"
-                aria-label={`View option ${idx + 1}: ${recipe.title}`}
-                onClick={() => onChangeIndex(idx)}
-                className={
-                  idx === safeIndex
-                    ? "h-1.5 w-5 rounded-full bg-emerald-400 transition-all"
-                    : "h-1.5 w-1.5 rounded-full bg-slate-400/70 transition-all hover:bg-slate-200"
-                }
-              />
-            ))}
+                onClick={() => setShow3D(false)}
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
+              >
+                📷 Photo
+              </button>
+            </div>
           </div>
-        ) : null}
-      </div>
+
+          <Suspense
+            fallback={
+              <div className="flex h-64 items-center justify-center bg-slate-950 text-xs font-medium text-slate-400 sm:h-72">
+                Loading 3D dish layers…
+              </div>
+            }
+          >
+            <ExplodableDish3D
+              recipe={activeRecipe}
+              className="rounded-none border-0"
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <div
+          className="relative select-none"
+          onTouchStart={(e) => {
+            touchStartX.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartX.current === null) return;
+            const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+            const dx = endX - touchStartX.current;
+            touchStartX.current = null;
+            if (Math.abs(dx) >= 40) {
+              step(dx < 0 ? 1 : -1);
+            }
+          }}
+        >
+          <RecipeImage
+            recipe={activeRecipe}
+            className="h-48 w-full object-cover transition-opacity duration-200"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+
+          {/* Top badges + 3D Layers toggle */}
+          <div className="pointer-events-none absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/65 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
+              {isViewingCurrent
+                ? isKept
+                  ? "New Dish • Kept ✓"
+                  : "New Dish"
+                : isInMoreThisWeek
+                  ? "In This Week"
+                  : "Option"}
+            </span>
+            <div className="pointer-events-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShow3D(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-black/70 px-2.5 py-0.5 text-xs font-semibold text-emerald-200 backdrop-blur-sm transition hover:border-emerald-300 hover:bg-black/85"
+              >
+                🧊 3D Layers
+              </button>
+              <span className="rounded-full border border-white/20 bg-black/65 px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums backdrop-blur-sm">
+                {activeRecipe.activeMinutes}m
+              </span>
+            </div>
+          </div>
+
+          {/* Left / Right carousel arrows */}
+          {canBrowse ? (
+            <>
+              <button
+                type="button"
+                aria-label="Previous dish option"
+                onClick={() => step(-1)}
+                className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-black/80"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label="Next dish option"
+                onClick={() => step(1)}
+                className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-black/80"
+              >
+                ›
+              </button>
+            </>
+          ) : null}
+
+          {/* Dot indicators */}
+          {canBrowse ? (
+            <div className="absolute bottom-2.5 left-0 right-0 flex items-center justify-center gap-1.5">
+              {candidates.map((recipe, idx) => (
+                <button
+                  key={recipe.id}
+                  type="button"
+                  aria-label={`View option ${idx + 1}: ${recipe.title}`}
+                  onClick={() => onChangeIndex(idx)}
+                  className={
+                    idx === safeIndex
+                      ? "h-1.5 w-5 rounded-full bg-emerald-400 transition-all"
+                      : "h-1.5 w-1.5 rounded-full bg-slate-400/70 transition-all hover:bg-slate-200"
+                  }
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {/* Active Slide Info & Actions */}
       <div className="p-3.5">

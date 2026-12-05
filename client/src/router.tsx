@@ -5,6 +5,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
+import { Suspense, lazy, useState } from "react";
 import { AppShell } from "./components/AppShell";
 import { MacroPills, RecipeImage } from "./components/Macros";
 import { CookSession } from "./features/cook/CookSession";
@@ -12,6 +13,10 @@ import { sampleRecipe } from "./features/cook/sampleRecipe";
 import { GroceriesPage } from "./features/groceries/GroceriesPage";
 import { PlanPage } from "./features/plan/PlanPage";
 import { SetupPage } from "./features/setup/SetupPage";
+
+const ExplodableDish3D = lazy(
+  () => import("./features/plan/ExplodableDish3D"),
+);
 import {
   getAllRecipes,
   getCookLog,
@@ -155,6 +160,7 @@ function HomePage() {
 
 function CookPage() {
   const { recipeId } = cookRoute.useParams();
+  const [show3D, setShow3D] = useState(false);
   const recipe =
     recipeId === sampleRecipe.id
       ? sampleRecipe
@@ -211,12 +217,56 @@ function CookPage() {
       {recipe ? (
         <>
           {recipe.id !== sampleRecipe.id ? (
-            <div className="space-y-2">
-              <RecipeImage
-                recipe={recipe}
-                className="h-44 w-full rounded-xl object-cover"
-              />
-              <MacroPills macros={recipe.macros} />
+            <div className="card-surface space-y-2.5 rounded-2xl border border-slate-800 bg-slate-900 p-3">
+              {show3D ? (
+                <Suspense
+                  fallback={
+                    <div className="flex h-64 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs font-medium text-slate-400 sm:h-72">
+                      Loading 3D dish layers…
+                    </div>
+                  }
+                >
+                  <ExplodableDish3D recipe={recipe} />
+                </Suspense>
+              ) : (
+                <RecipeImage
+                  recipe={recipe}
+                  className="h-44 w-full rounded-xl object-cover"
+                />
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <MacroPills macros={recipe.macros} />
+                <div
+                  role="group"
+                  aria-label="Dish preview mode"
+                  className="inline-flex shrink-0 rounded-full border border-slate-700 bg-slate-950/80 p-0.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!show3D}
+                    onClick={() => setShow3D(false)}
+                    className={
+                      !show3D
+                        ? "rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition"
+                        : "rounded-full px-2.5 py-1 text-[11px] font-medium text-slate-400 transition hover:text-slate-200"
+                    }
+                  >
+                    Photo
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={show3D}
+                    onClick={() => setShow3D(true)}
+                    className={
+                      show3D
+                        ? "rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition"
+                        : "rounded-full px-2.5 py-1 text-[11px] font-medium text-slate-400 transition hover:text-slate-200"
+                    }
+                  >
+                    🧊 3D Layers
+                  </button>
+                </div>
+              </div>
             </div>
           ) : null}
           <CookSession

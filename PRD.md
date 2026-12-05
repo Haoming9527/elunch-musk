@@ -279,19 +279,22 @@ These do not block starting the build and can be decided during implementation:
 
 ---
 
-## 11. Future Vertical Slice: UI Polish (Idea Queue)
+## 11. Post-MVP Vertical Slice 4: Interactive 3D Kitchen & Explodable 3D Dishes
 
-> **Status:** Idea Stage (Queued for post-MVP / future vertical slice — does not block core v1.0 slices).  
-> **Intent:** Capture high-delight UI and experiential ideas as they emerge so they can be prioritized and built cleanly as a dedicated **UI Polish** slice.
+> **Status:** Active Post-MVP Build (`slice-4`, locked in [Q.md](./Q.md) EQ6–EQ9 and [IMPL.md](./IMPL.md)).  
+> **Intent:** Elevate E-lunch Musk's tactile kitchen-counter identity with lazy-loaded Vanilla Three.js spatial 3D views that share 100% of existing state (`elunch_v1_groceries`, `elunch_v1_plan`).
 
-### Idea 1: Groceries Page — Dual-Mode Kitchen View (`List Mode` & `3D Mode`)
+### Feature 1: Groceries Page — Dual-Mode Kitchen View (`List Mode` & `3D Mode`)
 - **Two Tabs on `/groceries`:**
-  1. **`List Mode`:** The existing Fridge & Pantry checklist with `Have` / `Buy` toggle switches and the bottom notepad Shopping List.
-  2. **`3D Mode`:** An interactive three-dimensional visual scene for both the **Fridge** and the **Pantry**, populated with the ingredients needed for the current week's plan:
-     - **3D Fridge:** Shows a 3D refrigerator with shelves/drawers containing the planned fridge ingredients (`Produce`, `Protein`, `Dairy`).
-     - **3D Pantry:** Equivalent interactive 3D pantry shelf/cabinet containing the planned pantry staples (`Pantry`).
-     - **Tap-to-Toggle Stock State:** Clicking or tapping any 3D item toggles it between:
-       - **Visible (solid)** → item is present in your fridge/pantry (**Have**).
-       - **Translucent (ghosted)** → item is missing and automatically added to the **Shopping List** (**Buy**).
-     - **Shared State:** Toggling items in `3D Mode` stays 100% synced with `List Mode` and the bottom Shopping List via `elunch_v1_groceries` in `localStorage`.
+  1. **`List Mode`:** The existing Fridge & Pantry checklist with `Have` / `Buy` toggle switches and the bottom skeuomorphic notepad Shopping List.
+  2. **`3D Mode`:** Lazy-loaded Vanilla Three.js scene with camera preset pills (**`Fridge`** | **`Pantry`** | **`Both`**, defaulting to **`Fridge`**) and a 1-tap **"Mark All Have" / "Reset"** toolbar helper:
+     - **3D Fridge:** Open-door refrigerator containing planned fridge ingredients (`Produce`, `Protein`, `Dairy`).
+     - **3D Pantry:** Open-door wooden pantry cupboard containing planned pantry staples (`Pantry`).
+     - **Tap-to-Toggle Stock State & Hover Labels:** Hovering shows a floating name/quantity/status pill; clicking toggles between **Visible (solid full-color)** = *Have* and **Translucent (desaturated ghost)** = *Buy* (immediately synced with the Shopping List notepad below and `localStorage`).
+
+### Feature 2: Explodable 3D Dishes (`/plan` & `/cook/$recipeId`)
+- **"3D Layers" toggle** on dish cards (New Dish carousel on `/plan` and pre-cook header on `/cook/$recipeId`).
+- Dynamically decomposes all 10 starter recipes and AI-generated recipes into 3–5 culinary layers (`Base → Protein → Greens & Veg → Sauce & Aromatics → Garnish & Finish`).
+- Includes both a **1-tap Explode / Assemble** button and a **`0%–100%` scrub slider**, revealing layer labels and dominant macro badges (`C / F / P`) as layers separate.
+- **Guardrails:** Lazy-loaded via `React.lazy`, with graceful fallback to List Mode / 2D dish photography if WebGL is unavailable or `prefers-reduced-motion: reduce` is enabled.
 

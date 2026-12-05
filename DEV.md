@@ -177,6 +177,31 @@ Run the relevant slice checklists below whenever a new vertical slice is impleme
 - [ ] Tap **Cook →** on the AI recipe card.
   - **Expected:** Opens `/cook/<ai-recipe-id>` with a working Slice 1B voice cooking session.
 
+---
+
+### Slice 4 (Post-MVP): Interactive 3D Kitchen & Explodable 3D Dishes
+
+#### 1. Groceries 3D Mode (`/groceries`)
+- [ ] Open `/groceries` and switch from **List Mode** to **3D Mode** via the segmented tab toggle.
+  - **Expected:** Lazy-loads Three.js cleanly and displays the open **3D Fridge** (default camera preset) with stylized low-poly ingredients on shelves.
+- [ ] Switch camera presets between **Fridge**, **Pantry**, and **Both**, and gently drag to tilt/orbit.
+  - **Expected:** Camera glides smoothly between Fridge, Pantry, and Both without clipping behind the walls.
+- [ ] Hover (or tap) any 3D ingredient.
+  - **Expected:** Item lifts slightly and displays a floating pill with its name, quantity, and `Have` / `Buy` badge.
+- [ ] Click/tap a 3D item to toggle its stock state.
+  - **Expected:** Toggles between solid full-color (**Have**) and desaturated translucent ghost (**Buy**), immediately updating the **Shopping List notepad** below.
+- [ ] Test **"Mark All Have"** / **"Reset All Buy"** in the 3D toolbar, then switch back to **List Mode**.
+  - **Expected:** Exact same Have/Buy states are preserved in List Mode and across page reloads.
+
+#### 2. Explodable 3D Dishes (`/plan` & `/cook/$recipeId`)
+- [ ] On `/plan`, tap **"3D Layers"** on the top dish carousel card.
+  - **Expected:** Renders the dish's 3–5 culinary layers inside a 3D ceramic bowl.
+- [ ] Test both the **1-tap Explode / Assemble** button and the **`0%–100%` scrub slider**.
+  - **Expected:** Layers separate smoothly along the Y axis, displaying floating ingredient + `C / F / P` macro labels when exploded, and work for both starter recipes and AI-generated recipes.
+- [ ] Open `/cook/<recipeId>` and toggle **"3D Layers"** on the pre-cook header.
+  - **Expected:** Explodable 3D dish renders cleanly above the voice cooking controls.
+
+
 
 
 ## Weekly pre-shop reminders
