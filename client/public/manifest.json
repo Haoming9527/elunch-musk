@@ -1,0 +1,16 @@
+{
+  "name": "E-lunch Musk",
+  "short_name": "E-lunch",
+  "description": "Hands-free solo lunch planner and voice sous-chef.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/icons/elunchmusk.jpeg",
+      "sizes": "1254x1254",
+      "type": "image/jpeg"
+    }
+  ]
+}
