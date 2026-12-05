@@ -109,11 +109,18 @@ export const RecipeStepSchema = z.object({
   timerSeconds: z.number().int().positive().nullable(),
 });
 
+export const MacrosSchema = z.object({
+  carbsGrams: z.number().nonnegative(),
+  fatsGrams: z.number().nonnegative(),
+  proteinGrams: z.number().nonnegative(),
+});
+
 export const RecipeSchema = z.object({
   id: z.string(),
   title: z.string(),
   activeMinutes: z.number().int().max(25),
   servings: z.literal(1),
+  macros: MacrosSchema,
   source: z.enum(["curated", "ai"]),
   tags: z.array(z.string()),
   ingredients: z.array(IngredientSchema),
@@ -136,7 +143,7 @@ LocalStorage keys (`elunch_v1_*`):
 - `elunch_v1_settings`: `UserSettings`
 - `elunch_v1_plan`: `{ weekStartIso, recipeIds[], newDishId, customRecipes: Recipe[] }`
 - `elunch_v1_groceries`: `{ checkedOwned: string[], checkedInCart: string[], carriedOverMissing: string[] }`
-- `elunch_v1_cooklog`: `Array<{ recipeId, cookedAtIso, savedTimePulse?: "yes" | "somewhat" | "no" }>`
+- `elunch_v1_cooklog`: `Array<{ recipeId, title, cookedAtIso, macros: Macros, savedTimePulse?: "yes" | "somewhat" | "no" }>`
 
 ---
 
@@ -165,12 +172,12 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
 **Goal:** Deliver the core weekly planning loop and novelty mechanic (PRD FR-1, FR-2.1–FR-2.3).
 
 **Scope:**
-- Author `shared/recipes.ts` with **10 tested, solo-portion, ≤25 min recipes** sharing an overlapping pantry backbone (to protect food-waste and spend guardrails).
+- Author `shared/recipes.ts` with **10 tested, solo-portion, ≤25 min recipes** sharing an overlapping pantry backbone (to protect food-waste and spend guardrails), each with explicit per-serving **`macros` (`carbsGrams`, `fatsGrams`, `proteinGrams`)**.
 - Implement `shared/grocery.ts` plan generator:
   - Filters out dietary exclusions and recipes cooked in the last 7 days.
   - Picks `mealsPerWeek` recipes, explicitly tagging **1 un-cooked recipe as `newDishId`**.
 - Client `/setup` route: ≤2-minute zero-login form (shop day/time, meal count, dietary exclusions) saved to `localStorage`.
-- Client `/plan` route: displays this week's meals, highlights the **New Dish** card with **"Keep"** / **"Opt Out & Swap"** (immediately swaps to another recipe without repeat), and links each dish to `/cook/$recipeId`.
+- Client `/plan` route: displays this week's meals with per-meal macro pills (`C / F / P` in grams), highlights the **New Dish** card with **"Keep"** / **"Opt Out & Swap"** (immediately swaps to another recipe without repeat), and links each dish to `/cook/$recipeId`.
 
 **Smoke Test (Slice 1):**
 1. Fresh browser session → complete `/setup` in <2 min → lands on `/plan` with configured meal count and 1 highlighted New Dish.
@@ -206,7 +213,7 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
     - Open Gemini Live session via `@google/genai` (`ai.live.connect({ model: "gemini-3.8-live", config })`).
     - `config`:
       - `responseModalities: ["audio"]`
-      - `systemInstruction`: concise kitchen sous-chef persona grounded in the exact `recipe` JSON (1–3 short spoken sentences per turn; proactively offer pantry substitutions if user says an ingredient is missing).
+      - `systemInstruction`: concise kitchen sous-chef persona grounded in the exact `recipe` JSON including its `macros` (1–3 short spoken sentences per turn; proactively offer pantry substitutions if user says an ingredient is missing and answer macro questions hands-free).
       - `tools`: declare 3 async tools with `behavior: "NON_BLOCKING"`:
         1. `set_timer({ label: string, durationSeconds: number })`
         2. `update_step({ stepNumber: number })`
@@ -223,7 +230,7 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
     - Dish title, huge `Step X / N` badge, live voice state ring (`Listening / Speaking`), active countdown timers (with Web Audio chime on completion).
     - Noisy-kitchen fallback bar: oversized **Push-to-Talk / Mute**, **Next Step** (sends `{ type: "text", text: "Next step" }`), and **End & Mark Cooked**.
   - On `flag_missing_ingredient`: appends item to `carriedOverMissing` in `localStorage` and shows a brief toast.
-  - On completion: writes entry to `elunch_v1_cooklog` + optional 1-tap **"Saved time?"** pulse (`Yes / Somewhat / No`).
+  - On completion: writes entry to `elunch_v1_cooklog` with the meal's `macros` snapshot (updating daily & weekly `C / F / P` totals shown on `/plan`) + optional 1-tap **"Saved time?"** pulse (`Yes / Somewhat / No`).
 
 **Smoke Test (Slice 3):**
 1. Open `/cook/<recipeId>` on a real mobile phone over Cloud Run HTTPS and tap **"Start Cooking"**.
@@ -240,7 +247,7 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
   - `POST /api/ai-recipe` accepting `{ answers: Array<{ question: string, answer: string }>, dietaryExclusions: string[], existingTitles: string[] }`.
   - Uses `@google/genai` (`ai.interactions.create`) with **`gemini-4-hydrogen`** and strict structured JSON output:
     - If `answers.length < 3`, model returns `{ status: "question", question: string, quickChips: string[] }` (short question + 3–4 tappable chips for mobile speed) OR may finalize early if confident.
-    - When `answers.length === 3`, prompt **forces** `{ status: "recipe", recipe: Recipe }` constrained to: `servings: 1`, `activeMinutes <= 25`, `<= 8` everyday ingredients, atomic voice-friendly steps.
+    - When `answers.length === 3`, prompt **forces** `{ status: "recipe", recipe: Recipe }` constrained to: `servings: 1`, `activeMinutes <= 25`, `<= 8` everyday ingredients, required per-serving `macros` (`carbsGrams`, `fatsGrams`, `proteinGrams`), and atomic voice-friendly steps.
     - Server validates output with `RecipeSchema.parse(...)` before returning.
 - **Client (`client/src/features/plan/AiRecipeModal.tsx`):**
   - **"AI Suggested Recipe"** button on `/plan` opens a compact modal with a `Question X of 3` progress indicator, tappable quick chips + free-text input.
@@ -316,8 +323,8 @@ gcloud run deploy elunch-musk \
 | Slice | Smoke Test Verification | Pass? |
 | :--- | :--- | :---: |
 | **Slice 0** | Local dev & Cloud Run HTTPS load + `/api/health` `200` + valid PWA manifest | ☐ |
-| **Slice 1** | Setup completes in <2 min; weekly plan shows 1 New Dish; Opt Out swaps & persists on reload | ☐ |
+| **Slice 1** | Setup completes in <2 min; weekly plan shows 1 New Dish & per-meal macros (`C/F/P`); Opt Out swaps & persists on reload | ☐ |
 | **Slice 2** | Shared ingredients merge accurately; "Already have" state persists across reloads & plan swaps | ☐ |
-| **Slice 3** | Real phone hands-free cook via `gemini-3.8-live`: Wake Lock holds, barge-in interrupts audio, timer chimes, missing item carries to `/groceries` | ☐ |
-| **Slice 4** | "AI Suggested Recipe" asks ≤3 questions, returns valid ≤25-min recipe, merges into `/groceries`, cooks via Slice 3 | ☐ |
+| **Slice 3** | Real phone hands-free cook via `gemini-3.8-live`: Wake Lock holds, barge-in interrupts audio, timer chimes, missing item carries to `/groceries`, cooked meal logs `C/F/P` macros | ☐ |
+| **Slice 4** | "AI Suggested Recipe" asks ≤3 questions, returns valid ≤25-min recipe with `C/F/P` macros, merges into `/groceries`, cooks via Slice 3 | ☐ |
 | **Slice 5** | `.ics` imports cleanly; manual `/api/nudges/dispatch` delivers Resend email + Web Push deep-linking to `/groceries` | ☐ |

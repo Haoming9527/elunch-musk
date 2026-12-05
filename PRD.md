@@ -54,8 +54,9 @@ The real blocker is **timing**, not cooking skill. If the product intervenes *be
 
 ### In Scope (v1.0)
 - Weekly pre-shop planning cadence & advance grocery nudge (Web Push + Email / `.ics` fallback).
-- Curated starter library of **~10 tested, fast, solo-portion recipes**.
-- Weekly novelty mechanic: **1 proposed new dish** with one-tap opt-out/swap, plus an **"AI Suggested Recipe"** button (max 3 AI-generated preference questions).
+- Curated starter library of **~10 tested, fast, solo-portion recipes**, each with per-serving macros (**carbs, fats, protein**).
+- Weekly novelty mechanic: **1 proposed new dish** with one-tap opt-out/swap, plus an **"AI Suggested Recipe"** button (max 3 AI-generated preference questions) that also outputs per-serving macros.
+- Per-meal macro tracking (**carbs, fats, protein** in grams) displayed on planned meals and automatically logged on cooked meals with simple daily/weekly totals.
 - Interactive pre-shop grocery checklist (tap off items already owned).
 - Mobile-first PWA hands-free cooking mode powered by **Google Gemini Live voice models** (`gemini-3.8-live`).
 - Local-first persistence (no login required) with a thin backend for Gemini Live tokens, AI recipe generation, and scheduled nudges.
@@ -115,7 +116,7 @@ The real blocker is **timing**, not cooking skill. If the product intervenes *be
      - Natural barge-in: User can interrupt Gemini mid-sentence without waiting for it to finish speaking.
 4. **Minimalist Cooking Screen (Not Screen-Led):**
    - Displays only: dish name, large step indicator (e.g., `Step 3 of 6`), live voice state indicator (Listening / Speaking / Thinking), active countdown timers, and large-target emergency controls (**Mute/Push-to-Talk**, **Next**, **End Session**) for noisy-kitchen fallback.
-5. Upon finishing the final step, Gemini wraps up and the app marks the dish as **Cooked** (used to prevent repeats next week and track the "new dish" milestone).
+5. Upon finishing the final step, Gemini wraps up and the app marks the dish as **Cooked**, automatically logging its **macros (carbs, fats, protein)** for the day/week (and tracking repeats and the "new dish" milestone).
 
 ### Flow 4: Failure Recovery ("When It Goes Wrong")
 - **Missing ingredient at cook time:** User asks Gemini Live (*"I'm out of scallions / I forgot soy sauce"*) → Gemini immediately suggests a practical pantry substitution, or offers to pivot to another planned dish, and can invoke a tool to **flag the missing item for next week's grocery list**.
@@ -134,12 +135,12 @@ The real blocker is **timing**, not cooking skill. If the product intervenes *be
   - *Given* a first-time user opens the PWA, *when* they set shop day, meal count, and notification preference, *then* setup completes in ≤2 minutes and immediately generates their first draft weekly plan.
 
 ### FR-2: Curated Library, Weekly Plan & Novelty (P0)
-- **FR-2.1:** Ship with a curated starter library of **~10 tested recipes**, each designed for 1 person, ≤25 minutes active cook time, and overlapping everyday ingredients.
-- **FR-2.2:** Weekly plan auto-selects meals avoiding dishes marked "Cooked" in the prior 7 days.
+- **FR-2.1:** Ship with a curated starter library of **~10 tested recipes**, each designed for 1 person, ≤25 minutes active cook time, overlapping everyday ingredients, and explicit per-serving **macros (`carbs`, `fats`, `protein` in grams)**.
+- **FR-2.2:** Weekly plan auto-selects meals avoiding dishes marked "Cooked" in the prior 7 days, displaying per-meal macros on each dish card.
 - **FR-2.3:** Every weekly plan explicitly flags **1 new dish** (never cooked by this user) with a one-tap **Opt Out / Swap** button.
 - **FR-2.4 (AI Suggested Recipe):** The planning screen includes an **"AI Suggested Recipe"** button.
   - Clicking it runs an interactive AI prompt that asks **at most 3 targeted preference questions** (one at a time or in a tight 3-step micro-flow).
-  - After ≤3 answers, it generates 1 complete, structured recipe (ingredients with quantities, ordered voice-friendly steps, ≤25 min active time) that can be added to the weekly plan and merged into the grocery list.
+  - After ≤3 answers, it generates 1 complete, structured recipe (ingredients with quantities, per-serving **carbs, fats, and protein** in grams, ordered voice-friendly steps, ≤25 min active time) that can be added to the weekly plan and merged into the grocery list.
 - **Acceptance Criteria:**
   - *Given* a user views their weekly plan, *when* they opt out of the proposed new dish, *then* it swaps to another recipe and updates the grocery list immediately.
   - *Given* a user taps "AI Suggested Recipe", *when* they answer the AI-generated questions, *then* the flow asks no more than 3 questions and returns a cookable, voice-ready recipe whose ingredients automatically appear in the weekly grocery list.
@@ -163,9 +164,12 @@ The real blocker is **timing**, not cooking skill. If the product intervenes *be
 - **Acceptance Criteria:**
   - *Given* a user taps "Start Cooking" with clean hands, *when* they cook the entire recipe using only their voice to advance steps, ask a question, and set a timer, *then* the screen never locks and they complete the dish without touching or unlocking the phone. *(Maps to `BRIEF.md` User Story 2.)*
 
-### FR-5: Cook Completion & Post-Cook Tracking (P1)
-- **FR-5.1:** Marking a dish complete logs `cooked_at` locally (for repeat avoidance and measuring whether a new dish was cooked).
-- **FR-5.2:** Optional 1-tap post-cook pulse ("Saved time?" Yes / Somewhat / No) to capture validation data effortlessly during the 3-person test.
+### FR-5: Cook Completion, Macro Tracking & Post-Cook Pulse (P0 / P1)
+- **FR-5.1 (P0 — Macro Tracking):** Every recipe (curated and AI-generated) must carry per-serving macros (`carbs`, `fats`, `protein` in grams). Marking a meal complete automatically logs `cooked_at` and snapshots its macros locally, updating a lightweight daily and weekly macro summary (total carbs, fats, protein).
+- **FR-5.2 (P0 — Voice Macro Awareness):** The Gemini Live cooking session receives the meal's macros in its context so the user can ask hands-free (e.g., *"How much protein is in this?"*).
+- **FR-5.3 (P1 — Validation Pulse):** Optional 1-tap post-cook pulse ("Saved time?" Yes / Somewhat / No) to capture validation data effortlessly during the 3-person test.
+- **Acceptance Criteria:**
+  - *Given* a user views any planned meal (curated or AI-generated) or marks it cooked, *then* its carbs, fats, and protein (g) are visible on the meal and recorded in the cook log's daily/weekly macro totals.
 
 ---
 
@@ -183,6 +187,7 @@ To protect the **≤25 min cooking target** and **food waste / grocery spend gua
   "title": "Scallion Ginger Chicken Bowl",
   "activeMinutes": 20,
   "servings": 1,
+  "macros": { "carbsGrams": 48, "fatsGrams": 14, "proteinGrams": 38 },
   "tags": ["high-protein", "one-pan"],
   "ingredients": [
     { "name": "chicken thigh (boneless)", "quantity": 180, "unit": "g", "category": "Protein", "substitutes": ["firm tofu", "chicken breast"] },

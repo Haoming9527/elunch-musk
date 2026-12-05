@@ -27,12 +27,14 @@ That the real blocker is timing: by the time you think about it, it is too late,
 1. As someone prepping at home, I am told what to buy before the weekly shop. Done when the list reaches me before I shop.
 2. As someone prepping, I ask out loud for the next step. Done when I finish a dish without unlocking my phone.
 3. As someone prepping, I am offered a new dish and can opt out. Done when I cook one meal I hadn't cooked before.
+4. As someone prepping, I see and track the macros (carbs, fats, protein) for every meal. Done when every planned and cooked meal records its carbs, fats, and protein.
 
 ## Walkthrough
 1. Earlier in the week, your phone pings about buying X, Y, Z.
 2. At prep time the ingredients are in the fridge.
 3. You ask out loud for the next step, hands free.
 4. It offers a new dish and you choose whether to try it.
+5. Each planned and cooked meal automatically tracks its macros (carbs, fats, and protein).
 If it goes wrong: ingredients are missing, so you see what you still need to buy, or you unlock the phone with oily fingers.
 
 ## Not building
