@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { once } from "node:events";
 import { WebSocket } from "ws";
-import { CookingImage } from "@elunch/shared";
+import { CookingAnimation, CookingImage } from "@elunch/shared";
 import { attachLiveProxy } from "../src/live/liveProxy.js";
 import { sampleRecipe } from "../../client/src/features/cook/sampleRecipe.js";
 
@@ -30,6 +30,17 @@ socket.on("message", (raw,binary) => {
   if (msg.type === "error") pending?.reject(new Error(msg.message));
   if (msg.type === "transcript") transcript += msg.text;
   if (msg.type === "tool_call") actions.push(msg);
+  if (pending?.event === "animation" && msg.type === "animation_error") pending.reject(new Error("Invalid animation plan"));
+  if (pending?.event === "animation" && msg.type === "animation") {
+    try {
+      const plan = CookingAnimation.parse(msg.plan);
+      assert.equal(plan.stepNumber,1);
+      assert.ok(plan.phases.some(p=>p.motion==="cut" && [3,4].includes(p.ingredientIndex)));
+      assert.ok(plan.phases.some(p=>p.motion==="mix" && p.ingredientIndex===2));
+      assert.ok(!actions.some(a=>a.name==="update_step"));
+      console.log(plan.phases.map(p=>p.motion+" "+sampleRecipe.ingredients[p.ingredientIndex-1].name).join(" → "));
+    } catch(error) { pending.reject(error as Error); }
+  }
   if (msg.type === "image" && pending?.event === "image_ready") {
     const image = CookingImage.parse(msg);
     if (image.status === "failed") pending.reject(new Error("Gemini image generation failed"));
@@ -69,7 +80,11 @@ try {
     console.log(transcript.trim(), actions.length ? JSON.stringify(actions) : "");
     return transcript;
   }
-  if (process.argv[2] === "--image") {
+  if (process.argv[2] === "--animation") {
+    const animation = waitFor("animation",60000);
+    await sendRequest("Animate all the actions in step one in 3D, including beating the eggs.",process.argv[3]);
+    await animation;
+  } else if (process.argv[2] === "--image") {
     const image = waitFor("image_ready", 120000);
     await sendRequest("Show me this cooking step as an image.", process.argv[3]);
     await image;

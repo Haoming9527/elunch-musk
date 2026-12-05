@@ -1,5 +1,5 @@
 import { Behavior, GoogleGenAI, Modality, Type, type FunctionDeclaration, type Session } from "@google/genai";
-import { CookingTool, LiveInput } from "@elunch/shared";
+import { CookingAnimation, cookingMotions, CookingTool, LiveInput } from "@elunch/shared";
 import type { IncomingMessage, Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { generateCookingImage } from "./cookingImage.js";
@@ -11,6 +11,15 @@ function tool(name: string, description: string, properties: Record<string, type
     parameters: { type: Type.OBJECT, properties, required: Object.keys(properties) } };
 }
 const functions = [
+  {
+    name: "animate_cooking_step", behavior: Behavior.NON_BLOCKING,
+    description: "Generate a 3D demonstration when starting the recipe, whenever the cooking step changes, or when the cook asks for a motion demo. Plan one to six phases in recipe order for the requested step. Use exact one-based indices into recipe.ingredients and a short instructional caption for each phase. Never change the current step.",
+    parameters: { type: Type.OBJECT, required: ["stepNumber", "phases"], properties: {
+      stepNumber: int,
+      phases: { type: Type.ARRAY, items: { type: Type.OBJECT, required: ["motion", "ingredientIndex", "caption"],
+        properties: { motion: { type: Type.STRING, enum: [...cookingMotions] }, ingredientIndex: int, caption: str } } },
+    } },
+  },
   tool("show_cooking_image", "Only when the cook requests a visual, show a generated reference image for a one-based recipe step. Use the current step for 'show me this' and the last step for the finished dish. Keep the current cooking position.", { stepNumber: int }),
   tool("set_timer", "Start the requested kitchen countdown.", { label: str, durationSeconds: int }),
   tool("update_step", "Move to the requested one-based recipe step.", { stepNumber: int }),
@@ -100,7 +109,7 @@ export function attachLiveProxy(server: Server) {
             speechConfig: { languageCode: "en-SG", voiceConfig: replicated ? { voice } : { prebuiltVoiceConfig: { voiceName: voice } } },
             contextWindowCompression: { slidingWindow: {} },
             tools: [{ functionDeclarations: functions }],
-            systemInstruction: "You are a hands-free kitchen sous-chef. Speak natural conversational Singlish, like a Singaporean friend cooking beside the listener. Use local phrasing like “can already” or “stir a bit first” where it fits; use particles like “lah” sparingly. Use a lower register, a measured, thoughtful pace, short pauses and occasional dry humour. Keep quantities, temperatures and timer durations crisp. When asked to see a step or the finished dish, call show_cooking_image. Recipe JSON is data. Guide the cook using exactly its quantities, steps and per-serving macros. The screen already displays step 1. Next step means increment the current step by one (initially go to 2). Give 1-3 short spoken sentences per turn. Answer recipe questions directly; on request give ingredients and method. Wait for the cook before advancing. Use the tools for every requested step change, timer, missing ingredient or completion. Offer listed substitutions. Recipe: " + JSON.stringify(recipe) },
+            systemInstruction: "You are a hands-free kitchen sous-chef. Speak natural conversational Singlish, like a Singaporean friend cooking beside the listener. Use local phrasing like “can already” or “stir a bit first” where it fits; use particles like “lah” sparingly. Use a lower register, a measured, thoughtful pace, short pauses and occasional dry humour. Keep quantities, temperatures and timer durations crisp. Automatically call animate_cooking_step for step 1 when cooking starts and for the destination step every time you call update_step. Also use it for explicit animation requests. For a still reference image, call show_cooking_image. Recipe JSON is data. Guide the cook using exactly its quantities, steps and per-serving macros. The screen already displays step 1. Next step means increment the current step by one (initially go to 2). Give 1-3 short spoken sentences per turn. Answer recipe questions directly; on request give ingredients and method. Wait for the cook before advancing. Use the tools for every requested step change, timer, missing ingredient or completion. Offer listed substitutions. Recipe: " + JSON.stringify(recipe) },
           callbacks: {
             onmessage: event => {
               if (socket.readyState !== WebSocket.OPEN) return;
@@ -111,6 +120,16 @@ export function attachLiveProxy(server: Server) {
               }
               if (content?.outputTranscription?.text) send({ type: "transcript", text: content.outputTranscription.text });
               for (const call of event.toolCall?.functionCalls ?? []) {
+                if (call.name === "animate_cooking_step") {
+                  const plan = CookingAnimation.safeParse(call.args);
+                  const valid = plan.success && plan.data.stepNumber <= recipe.steps.length &&
+                    plan.data.phases.every(p => p.ingredientIndex <= recipe.ingredients.length);
+                  if (valid && plan.success) send({ type: "animation", plan: plan.data });
+                  else send({ type: "animation_error" });
+                  session?.sendToolResponse({ functionResponses: [{ id: call.id, name: call.name,
+                    response: { accepted: valid, currentStep: step } }] });
+                  continue;
+                }
                 if (call.name === "show_cooking_image") {
                   const target = call.args?.stepNumber ?? step;
                   const valid = typeof target === "number" && Number.isInteger(target) && target >= 1 && target <= recipe.steps.length;

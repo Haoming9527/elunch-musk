@@ -1,9 +1,10 @@
-import { CookingImage, CookingTool, type CookingAction, type Recipe } from "@elunch/shared";
+import { CookingAnimation, CookingImage, CookingTool, type CookingAction, type Recipe } from "@elunch/shared";
 
 type Events = {
   state: (value: "Listening" | "Speaking") => void;
   tool: (action: CookingAction) => void;
   image: (image: CookingImage) => void;
+  animation: (plan: CookingAnimation | null) => void;
   error: (message: string) => void;
 };
 export class LiveAudio {
@@ -45,9 +46,14 @@ export class LiveAudio {
       if (msg.type === "ready") {
         this.ready = true;
         this.events.state("Listening");
-        this.text("Start cooking. Introduce the dish and guide me through step one.");
+        this.text("Start cooking. Introduce the dish, animate step one using animate_cooking_step, and guide me through it.");
       }
       if (msg.type === "interrupted") {this.flush(); this.events.state("Listening");}
+      if (msg.type === "animation") {
+        const parsed = CookingAnimation.safeParse(msg.plan);
+        this.events.animation(parsed.success ? parsed.data : null);
+      }
+      if (msg.type === "animation_error") this.events.animation(null);
       if (msg.type === "image") {
         const result = CookingImage.safeParse(msg);
         if (result.success) this.events.image(result.data);
