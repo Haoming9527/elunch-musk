@@ -5,6 +5,7 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
+import { MacroPills, RecipeImage } from "./components/Macros";
 import { PlanPage } from "./features/plan/PlanPage";
 import { SetupPage } from "./features/setup/SetupPage";
 import { getAllRecipes, getPlan, getSettings } from "./store/localStore";
@@ -39,25 +40,38 @@ function PlaceholderCard({
 function HomePage() {
   const settings = getSettings();
   const plan = getPlan();
+  const allRecipes = getAllRecipes(plan);
 
   if (!settings) {
+    const previewDishes = allRecipes.slice(0, 3);
     return (
       <div className="space-y-4">
         <section className="rounded-2xl border border-emerald-500/40 bg-gradient-to-b from-emerald-950/40 to-slate-900/80 p-5 shadow-sm">
           <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
-            Zero-Login • Local-First PWA
+            Zero-Login • Local-First
           </span>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-white">
             Solo lunches, hands-free.
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Plan ≤25-minute single-serving lunches with per-meal C / F / P macros,
-            a fresh weekly New Dish, and a deduplicated grocery list — no account
-            needed.
+          <p className="mt-1.5 text-sm text-slate-300">
+            ≤25 min dishes • C / F / P macros • 1 new dish every week.
           </p>
+
+          {previewDishes.length > 0 ? (
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {previewDishes.map((dish) => (
+                <RecipeImage
+                  key={dish.id}
+                  recipe={dish}
+                  className="aspect-square w-full rounded-xl object-cover"
+                />
+              ))}
+            </div>
+          ) : null}
+
           <Link
             to="/setup"
-            className="mt-5 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+            className="mt-4 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
           >
             Get Started (&lt;2 min)
           </Link>
@@ -66,6 +80,12 @@ function HomePage() {
     );
   }
 
+  const recipeById = new Map(allRecipes.map((recipe) => [recipe.id, recipe]));
+  const plannedDishes = (plan?.recipeIds ?? [])
+    .map((id) => recipeById.get(id))
+    .filter((recipe): recipe is NonNullable<typeof recipe> => Boolean(recipe));
+  const previewDishes =
+    plannedDishes.length > 0 ? plannedDishes.slice(0, 3) : allRecipes.slice(0, 3);
   const mealCount = plan?.recipeIds.length ?? settings.mealsPerWeek;
   const firstRecipeId = plan?.newDishId ?? plan?.recipeIds[0] ?? "starter-1";
 
@@ -73,18 +93,38 @@ function HomePage() {
     <div className="space-y-4">
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm">
         <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
-          Your Week Is Ready
+          Week Ready
         </span>
         <h1 className="mt-3 text-xl font-bold tracking-tight text-white">
           Solo lunches, hands-free.
         </h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
-          You have{" "}
+        <p className="mt-1 text-sm text-slate-300">
           <span className="font-semibold text-emerald-300">
             {mealCount} {mealCount === 1 ? "meal" : "meals"}
           </span>{" "}
-          lined up this week. Jump straight into your plan or tweak your preferences.
+          lined up this week.
         </p>
+
+        {previewDishes.length > 0 ? (
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {previewDishes.map((dish) => (
+              <Link
+                key={dish.id}
+                to="/cook/$recipeId"
+                params={{ recipeId: dish.id }}
+                className="group relative overflow-hidden rounded-xl"
+              >
+                <RecipeImage
+                  recipe={dish}
+                  className="aspect-square w-full rounded-xl object-cover transition group-hover:scale-105"
+                />
+                <span className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 tabular-nums backdrop-blur-sm">
+                  {dish.activeMinutes}m
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
 
         <Link
           to="/plan"
@@ -119,7 +159,7 @@ function HomePage() {
           >
             Jump to Cook Mode
             <span className="mt-0.5 block text-xs text-slate-400">
-              Hands-free voice preview (Slice 3)
+              Voice sous-chef (Slice 3)
             </span>
           </Link>
         </div>
@@ -144,32 +184,28 @@ function CookPage() {
 
   return (
     <PlaceholderCard
-      slice="Coming in Slice 3 — Voice Sous-Chef"
+      slice="Slice 3 — Voice Sous-Chef"
       title={recipe ? recipe.title : "Hands-Free Voice Cooking"}
       description={
         recipe
-          ? `Gemini Live voice sous-chef with Screen Wake Lock, timers, and barge-in support for this ${recipe.activeMinutes}-minute solo dish.`
-          : `Gemini Live voice sous-chef with Screen Wake Lock, timers, and barge-in support for recipe "${recipeId}".`
+          ? `Voice sous-chef with timers and barge-in for this ${recipe.activeMinutes}m dish.`
+          : `Voice sous-chef with timers and barge-in for "${recipeId}".`
       }
     >
       {recipe ? (
-        <div className="mb-4 space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Per-serving macros</span>
-            <span className="tabular-nums">
-              {recipe.activeMinutes} min • {recipe.steps.length} steps
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5 text-xs font-medium tabular-nums">
-            <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-sky-200">
-              C {Math.round(recipe.macros.carbsGrams)}g
-            </span>
-            <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-amber-200">
-              F {Math.round(recipe.macros.fatsGrams)}g
-            </span>
-            <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-200">
-              P {Math.round(recipe.macros.proteinGrams)}g
-            </span>
+        <div className="mb-4 space-y-3">
+          <RecipeImage
+            recipe={recipe}
+            className="h-44 w-full rounded-xl object-cover"
+          />
+          <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>Per serving</span>
+              <span className="tabular-nums">
+                {recipe.activeMinutes}m • {recipe.steps.length} steps
+              </span>
+            </div>
+            <MacroPills macros={recipe.macros} />
           </div>
         </div>
       ) : null}
