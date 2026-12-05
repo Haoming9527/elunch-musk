@@ -86,3 +86,33 @@ Run the relevant slice checklists below whenever a new vertical slice is impleme
 #### 4. Container & Cloud Run Smoke Test
 - [ ] Run `docker build` + `docker run --rm -p 8090:8080 elunch-musk:local` and repeat section **2** against `http://localhost:8090`.
 - [ ] Run `./deploy.sh`, open the returned Cloud Run `https://*.run.app` URL on a physical mobile phone, verify `/api/health` returns `200`, and confirm the PWA **Add to Home Screen / Install** prompt works.
+
+---
+
+### Slice 1A: Zero-Login Setup, 10 Starter Recipes & Weekly Plan
+
+#### 1. Fresh-Session Setup (<2 Minutes, Zero Login)
+- [ ] Open `http://localhost:5173` in a fresh Incognito/Private window (or clear `localStorage` keys `elunch_v1_*`).
+- [ ] Navigate to `/setup` (via Home CTA or bottom nav).
+- [ ] Pick a shop day (e.g., Saturday), shop time (e.g., `10:00`), meals per week (e.g., `5`), and optionally toggle 1–2 dietary exclusions (e.g., `Seafood`, `Dairy`).
+- [ ] Submit the form.
+  - **Expected:** Completes in <2 minutes with no login prompt, saves `elunch_v1_settings` and `elunch_v1_plan` in `localStorage`, and lands on `/plan`.
+
+#### 2. Weekly Plan, Macros & Novelty Mechanic (`/plan`)
+- [ ] Confirm `/plan` displays the configured number of meals (or max eligible meals if strict exclusions narrow the 10-recipe pool).
+- [ ] Confirm every meal card displays active time (`≤25 min`) and per-meal macro pills (`C / F / P` in grams).
+- [ ] Confirm the top cooked-macro summary card displays Today and This Week totals (`0g` before any cooks are logged).
+- [ ] Confirm **1 meal** is highlighted as the **New Dish** with **"Keep"** and **"Opt Out & Swap"** buttons.
+- [ ] Click **"Opt Out & Swap"**.
+  - **Expected:** The New Dish immediately swaps to a different eligible recipe with no duplicates in the weekly list.
+- [ ] Click **"Keep"** on the New Dish.
+  - **Expected:** Card updates to reflect the kept state.
+- [ ] Reload the page (`Cmd+R` / `F5`).
+  - **Expected:** The exact weekly plan (including the swapped/kept New Dish) persists from `localStorage`.
+
+#### 3. Dietary Exclusions & Cook Route Link
+- [ ] Return to `/setup`, verify your saved preferences are pre-populated, toggle `Vegetarian`, and save.
+  - **Expected:** `/plan` regenerates with only vegetarian-compatible dishes (no chicken/seafood/meat).
+- [ ] Tap any dish's **"Start Cooking"** / card link.
+  - **Expected:** Navigates to `/cook/<recipeId>` displaying that recipe's actual title and macros.
+
