@@ -133,7 +133,7 @@ export function SetupPage() {
         <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
           {existing ? "Preferences" : "Zero-Login Setup • <2 min"}
         </span>
-        <h1 className="text-2xl font-bold tracking-tight text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-100">
           {existing ? "Update your weekly rhythm" : "Set up your solo lunches"}
         </h1>
         <p className="text-sm text-slate-400">
@@ -143,9 +143,9 @@ export function SetupPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Shop Day & Time */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-4">
+        <section className="card-surface rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-slate-100">
               Weekly grocery shop day
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
@@ -169,7 +169,7 @@ export function SetupPage() {
                     className={
                       selected
                         ? "rounded-xl border border-emerald-400 bg-emerald-500/20 py-2.5 text-xs font-semibold text-emerald-200 transition"
-                        : "rounded-xl border border-slate-800 bg-slate-950/60 py-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
+                        : "rounded-xl border border-slate-800 bg-slate-950/60 py-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-slate-100"
                     }
                   >
                     {day.short}
@@ -183,7 +183,7 @@ export function SetupPage() {
             <div>
               <label
                 htmlFor="shop-time"
-                className="block text-sm font-semibold text-white"
+                className="block text-sm font-semibold text-slate-100"
               >
                 Usual shop time
               </label>
@@ -197,16 +197,16 @@ export function SetupPage() {
               value={shopTime}
               onChange={(e) => setShopTime(e.target.value)}
               required
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-medium text-white outline-none transition focus:border-emerald-400"
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-medium text-slate-100 outline-none transition focus:border-emerald-400"
             />
           </div>
         </section>
 
         {/* Meals Per Week */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+        <section className="card-surface rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-white">
+              <h2 className="text-sm font-semibold text-slate-100">
                 Solo lunches per week
               </h2>
               <p className="mt-0.5 text-xs text-slate-400">
@@ -219,7 +219,7 @@ export function SetupPage() {
                 aria-label="Decrease meals per week"
                 onClick={() => setMealsPerWeek((n) => Math.max(1, n - 1))}
                 disabled={mealsPerWeek <= 1}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-base font-semibold text-white transition hover:border-emerald-500/60 disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-base font-semibold text-slate-100 transition hover:border-emerald-500/60 disabled:opacity-40"
               >
                 −
               </button>
@@ -231,7 +231,7 @@ export function SetupPage() {
                 aria-label="Increase meals per week"
                 onClick={() => setMealsPerWeek((n) => Math.min(14, n + 1))}
                 disabled={mealsPerWeek >= 14}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-base font-semibold text-white transition hover:border-emerald-500/60 disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-base font-semibold text-slate-100 transition hover:border-emerald-500/60 disabled:opacity-40"
               >
                 +
               </button>
@@ -250,7 +250,7 @@ export function SetupPage() {
                   className={
                     active
                       ? "rounded-full border border-emerald-400 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200"
-                      : "rounded-full border border-slate-800 bg-slate-950/60 px-3 py-1 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white"
+                      : "rounded-full border border-slate-800 bg-slate-950/60 px-3 py-1 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-slate-100"
                   }
                 >
                   {preset} meals
@@ -261,9 +261,9 @@ export function SetupPage() {
         </section>
 
         {/* Dietary Exclusions */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+        <section className="card-surface rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-slate-100">
               Dietary exclusions
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
@@ -285,7 +285,7 @@ export function SetupPage() {
                   className={
                     selected
                       ? "rounded-full border border-emerald-400 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition"
-                      : "rounded-full border border-slate-700 bg-slate-950/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+                      : "rounded-full border border-slate-700 bg-slate-950/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-slate-100"
                   }
                 >
                   {selected ? `✓ ${item}` : item}
@@ -319,12 +319,12 @@ export function SetupPage() {
                 }
               }}
               placeholder="Add custom exclusion (e.g. cilantro)"
-              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-emerald-400"
+              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 outline-none transition focus:border-emerald-400"
             />
             <button
               type="button"
               onClick={addCustomExclusion}
-              className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:text-white"
+              className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:text-slate-100"
             >
               Add
             </button>
@@ -339,7 +339,7 @@ export function SetupPage() {
 
         <button
           type="submit"
-          className="w-full rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-emerald-400 active:scale-[0.99]"
+          className="w-full rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-400 active:scale-[0.99]"
         >
           {existing ? "Save & Regenerate Weekly Plan" : "Build My Weekly Plan"}
         </button>

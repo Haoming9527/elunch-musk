@@ -1,4 +1,14 @@
-import type { CookLog, Macros, Recipe, UserSettings, WeeklyPlan } from "./schemas.js";
+import {
+  GROCERY_CATEGORIES,
+  type CookLog,
+  type GroceryCategory,
+  type GroceryItem,
+  type Macros,
+  type Recipe,
+  type UserSettings,
+  type WeeklyPlan,
+} from "./schemas.js";
+import { getCatalogCategory, matchGroceryCatalog } from "./foodCatalog.js";
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -429,4 +439,133 @@ export function summarizeCookLogMacros(
   }
 
   return { today, week, todayCount, weekCount };
+}
+
+const CATEGORY_ORDER: Record<GroceryCategory, number> = GROCERY_CATEGORIES.reduce(
+  (acc, category, idx) => {
+    acc[category] = idx;
+    return acc;
+  },
+  {} as Record<GroceryCategory, number>,
+);
+
+function roundMax2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function mergeIngredients(
+  recipes: Recipe[],
+  carriedOverMissing: string[] = [],
+): GroceryItem[] {
+  const mergedMap = new Map<
+    string,
+    {
+      key: string;
+      name: string;
+      quantity: number;
+      unit: string;
+      category: GroceryCategory;
+      recipeTitles: Set<string>;
+    }
+  >();
+  const mergedNames = new Set<string>();
+
+  for (const recipe of recipes) {
+    for (const ing of recipe.ingredients) {
+      const normalizedName = ing.name.trim().toLowerCase();
+      const normalizedUnit = ing.unit.trim().toLowerCase();
+      if (!normalizedName) continue;
+
+      const key = `${normalizedName}::${normalizedUnit}`;
+      mergedNames.add(normalizedName);
+
+      const existing = mergedMap.get(key);
+      if (existing) {
+        existing.quantity = roundMax2(existing.quantity + ing.quantity);
+        existing.recipeTitles.add(recipe.title);
+      } else {
+        mergedMap.set(key, {
+          key,
+          name: normalizedName,
+          quantity: roundMax2(ing.quantity),
+          unit: normalizedUnit,
+          category: ing.category,
+          recipeTitles: new Set([recipe.title]),
+        });
+      }
+    }
+  }
+
+  const items: GroceryItem[] = [];
+
+  for (const entry of mergedMap.values()) {
+    const catalogMatch = matchGroceryCatalog(entry.name);
+    items.push({
+      key: entry.key,
+      name: entry.name,
+      quantity: entry.quantity,
+      unit: entry.unit,
+      category: entry.category,
+      recipeTitles: Array.from(entry.recipeTitles),
+      isCarriedOver: false,
+      ...(catalogMatch ? { catalogMatch } : {}),
+    });
+  }
+
+  const seenMissing = new Set<string>();
+  for (const rawMissing of carriedOverMissing) {
+    const normalizedName = rawMissing.trim().toLowerCase();
+    if (!normalizedName) continue;
+    if (seenMissing.has(normalizedName)) continue;
+    seenMissing.add(normalizedName);
+    if (mergedNames.has(normalizedName)) continue;
+
+    const catalogMatch = matchGroceryCatalog(normalizedName);
+    const category = getCatalogCategory(normalizedName) ?? "Pantry";
+    items.push({
+      key: `missing::${normalizedName}`,
+      name: normalizedName,
+      quantity: null,
+      unit: "",
+      category,
+      recipeTitles: [],
+      isCarriedOver: true,
+      ...(catalogMatch ? { catalogMatch } : {}),
+    });
+  }
+
+  items.sort((a, b) => {
+    const catDiff = CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category];
+    if (catDiff !== 0) return catDiff;
+    const carriedDiff = (a.isCarriedOver ? 0 : 1) - (b.isCarriedOver ? 0 : 1);
+    if (carriedDiff !== 0) return carriedDiff;
+    const nameDiff = a.name.localeCompare(b.name);
+    if (nameDiff !== 0) return nameDiff;
+    return a.unit.localeCompare(b.unit);
+  });
+
+  return items;
+}
+
+export function estimateGroceriesSpendSgd(
+  items: GroceryItem[],
+  checkedOwned: string[],
+): { totalSgd: number; matchedCount: number } {
+  const ownedSet = new Set(checkedOwned);
+  let sum = 0;
+  let matchedCount = 0;
+
+  for (const item of items) {
+    if (ownedSet.has(item.key)) continue;
+    const price = item.catalogMatch?.bestPriceSgd;
+    if (typeof price === "number" && Number.isFinite(price)) {
+      sum += price;
+      matchedCount += 1;
+    }
+  }
+
+  return {
+    totalSgd: roundMax2(sum),
+    matchedCount,
+  };
 }
