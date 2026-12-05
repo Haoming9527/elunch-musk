@@ -4,6 +4,8 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
+import { CookSession } from './features/cook/CookSession';
+import { sampleRecipe } from './features/cook/sampleRecipe';
 import { AppShell } from "./components/AppShell";
 
 function PlaceholderCard({
@@ -69,11 +71,11 @@ function HomePage() {
           </Link>
           <Link
             to="/cook/$recipeId"
-            params={{ recipeId: "starter-1" }}
+            params={{ recipeId: "sample" }}
             className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
           >
             Cook Mode
-            <span className="mt-0.5 block text-xs text-slate-400">Slice 3</span>
+            <span className="mt-0.5 block text-xs text-slate-400">Hands-free recipe</span>
           </Link>
         </div>
       </PlaceholderCard>
@@ -100,7 +102,7 @@ function PlanPage() {
     >
       <Link
         to="/cook/$recipeId"
-        params={{ recipeId: "starter-1" }}
+        params={{ recipeId: "sample" }}
         className="inline-flex items-center rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
       >
         Preview Cook Route
@@ -121,20 +123,8 @@ function GroceriesPage() {
 
 function CookPage() {
   const { recipeId } = cookRoute.useParams();
-  return (
-    <PlaceholderCard
-      slice="Coming in Slice 3"
-      title="Hands-Free Voice Cooking"
-      description={`Gemini Live voice sous-chef with Screen Wake Lock, timers, and barge-in support for recipe "${recipeId}".`}
-    >
-      <Link
-        to="/plan"
-        className="inline-flex items-center rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500"
-      >
-        Back to Plan
-      </Link>
-    </PlaceholderCard>
-  );
+  if (recipeId !== sampleRecipe.id) return <p>Recipe unavailable. <Link to="/cook/$recipeId" params={{ recipeId: "sample" }}>Cook the sample recipe</Link></p>;
+  return <CookSession recipe={sampleRecipe} />;
 }
 
 const rootRoute = createRootRoute({

@@ -9,6 +9,30 @@ npm install
 npm run dev
 ```
 
+### Hands-free cooking
+
+Open `/cook/sample` on localhost or HTTPS, tap **Start Cooking**, and allow microphone access.
+The sample serves one portion of garlic scallion egg rice. Ask how much garlic to use,
+say “Next step”, or ask for a timer. Say “We're done” to finish and release the microphone.
+On supported devices the screen stays awake while the page is visible.
+Say “Show me this step” or “Show me the finished dish” to generate a visual reference
+while the voice conversation continues. The server uses the same Gemini key for images.
+Override the image model with `GEMINI_IMAGE_MODEL` or the Orus voice preset with `GEMINI_LIVE_VOICE`.
+
+Set `GEMINI_API_KEY` in the repository root's ignored `.env`. The Express server connects
+to Gemini Live and keeps the key server-side. Run `npm run voice:check` for a live API
+smoke test of the spoken recipe, nutrition answer and four cooking tools. To exercise the
+microphone transport, pass a raw little-endian 16-bit, 16 kHz mono recording of a question
+about the rice, eggs and garlic with `npm run voice:check -- <absolute-path-to-clip>`.
+
+Firestore uses `GOOGLE_CLOUD_PROJECT`, `FIRESTORE_DATABASE_ID` and Application Default
+Credentials. Run `npm run db:check -w server` to verify a read. Cook mode is standalone
+and records completed sample meals in browser storage.
+
+For Cloud Run, expose the Gemini key as a runtime secret named `GEMINI_API_KEY` and set
+the request timeout to 3600 seconds for cooking sessions. The WebSocket proxy closes
+sessions after 45 minutes or 10 minutes of inactivity.
+
 # Building For Production
 
 To build this application for production:
