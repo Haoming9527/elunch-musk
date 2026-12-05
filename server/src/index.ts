@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { healthRouter } from "./routes/health.js";
+import { nudgesRouter } from "./routes/nudges.js";
 import { attachLiveProxy } from "./live/liveProxy.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -16,6 +17,7 @@ attachLiveProxy(server);
 
 app.use(express.json());
 app.use(healthRouter);
+app.use(nudgesRouter);
 
 // Return 404 JSON for unmatched /api/* routes
 app.use("/api", (_req, res) => {

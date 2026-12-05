@@ -4,6 +4,7 @@
   "packageManager": "npm@12.2.1",
   "type": "module",
   "scripts": {
+    "nudges:check": "tsx scripts/checkNudges.ts",
     "voice:check": "tsx scripts/checkVoice.ts",
     "db:check": "tsx src/checkFirestore.ts",
     "dev": "node --watch --import tsx src/index.ts",
@@ -16,12 +17,14 @@
     "@google-cloud/firestore": "^9.4.1",
     "@google/genai": "^3.7.0",
     "express": "^5.1.0",
+    "web-push": "^4.0.0",
     "ws": "^8.18.1",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "@types/express": "^5.0.1",
     "@types/node": "^22.13.10",
+    "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.1",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"
