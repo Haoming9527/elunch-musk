@@ -1,0 +1,493 @@
+import {
+  generateWeeklyPlan,
+  matchesDietaryExclusions,
+  replaceMealInPlan,
+  summarizeCookLogMacros,
+  type Macros,
+  type Recipe,
+  type WeeklyPlan,
+} from "@elunch/shared";
+import { Link } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import {
+  CookedMacroChart,
+  MacroPills,
+  RecipeImage,
+} from "../../components/Macros";
+import {
+  getAllRecipes,
+  getCookLog,
+  getPlan,
+  getSettings,
+  savePlan,
+} from "../../store/localStore";
+
+function NewDishCarouselCard({
+  candidates,
+  activeIndex,
+  onChangeIndex,
+  currentDish,
+  isKept,
+  isInMoreThisWeek,
+  onPick,
+  onKeep,
+}: {
+  candidates: Recipe[];
+  activeIndex: number;
+  onChangeIndex: (nextIndex: number) => void;
+  currentDish: Recipe;
+  isKept: boolean;
+  isInMoreThisWeek: boolean;
+  onPick: (recipeId: string) => void;
+  onKeep: () => void;
+}) {
+  const touchStartX = useRef<number | null>(null);
+
+  const safeIndex =
+    candidates.length > 0
+      ? ((activeIndex % candidates.length) + candidates.length) %
+        candidates.length
+      : 0;
+  const activeRecipe = candidates[safeIndex] ?? currentDish;
+  const isViewingCurrent = activeRecipe.id === currentDish.id;
+  const canBrowse = candidates.length > 1;
+
+  const step = (delta: number) => {
+    if (!canBrowse) return;
+    onChangeIndex(
+      (safeIndex + delta + candidates.length) % candidates.length,
+    );
+  };
+
+  return (
+    <section
+      aria-label="Dish carousel"
+      className="overflow-hidden rounded-2xl border border-emerald-500/50 bg-gradient-to-b from-emerald-950/50 to-slate-900/90 shadow-sm"
+    >
+      {/* Swipeable / Clickable Photo Carousel */}
+      <div
+        className="relative select-none"
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX.current === null) return;
+          const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+          const dx = endX - touchStartX.current;
+          touchStartX.current = null;
+          if (Math.abs(dx) >= 40) {
+            step(dx < 0 ? 1 : -1);
+          }
+        }}
+      >
+        <RecipeImage
+          recipe={activeRecipe}
+          className="h-48 w-full object-cover transition-opacity duration-200"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/15 to-transparent" />
+
+        {/* Top badges */}
+        <div className="pointer-events-none absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-slate-950/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
+            {isViewingCurrent
+              ? isKept
+                ? "New Dish • Kept ✓"
+                : "New Dish"
+              : isInMoreThisWeek
+                ? "In This Week"
+                : "Option"}
+          </span>
+          <span className="rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-0.5 text-xs font-semibold text-slate-100 tabular-nums backdrop-blur-sm">
+            {activeRecipe.activeMinutes}m
+          </span>
+        </div>
+
+        {/* Left / Right carousel arrows */}
+        {canBrowse ? (
+          <>
+            <button
+              type="button"
+              aria-label="Previous dish option"
+              onClick={() => step(-1)}
+              className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700/80 bg-slate-950/80 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-slate-900"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Next dish option"
+              onClick={() => step(1)}
+              className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700/80 bg-slate-950/80 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-slate-900"
+            >
+              ›
+            </button>
+          </>
+        ) : null}
+
+        {/* Dot indicators */}
+        {canBrowse ? (
+          <div className="absolute bottom-2.5 left-0 right-0 flex items-center justify-center gap-1.5">
+            {candidates.map((recipe, idx) => (
+              <button
+                key={recipe.id}
+                type="button"
+                aria-label={`View option ${idx + 1}: ${recipe.title}`}
+                onClick={() => onChangeIndex(idx)}
+                className={
+                  idx === safeIndex
+                    ? "h-1.5 w-5 rounded-full bg-emerald-400 transition-all"
+                    : "h-1.5 w-1.5 rounded-full bg-slate-400/70 transition-all hover:bg-slate-200"
+                }
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Active Slide Info & Actions */}
+      <div className="p-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-lg font-bold tracking-tight text-white">
+            {activeRecipe.title}
+          </h2>
+          {canBrowse ? (
+            <span className="shrink-0 text-[11px] font-medium text-slate-400 tabular-nums">
+              {safeIndex + 1}/{candidates.length}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="mt-2">
+          <MacroPills macros={activeRecipe.macros} />
+        </div>
+
+        {isViewingCurrent ? (
+          <div className="mt-3.5 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onKeep}
+              disabled={isKept}
+              className={
+                isKept
+                  ? "rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-3 py-2.5 text-xs font-semibold text-emerald-200"
+                  : "rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+              }
+            >
+              {isKept ? "Kept ✓" : "Keep"}
+            </button>
+            <Link
+              to="/cook/$recipeId"
+              params={{ recipeId: currentDish.id }}
+              className="flex items-center justify-center rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+            >
+              Cook →
+            </Link>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onPick(activeRecipe.id)}
+            className="mt-3.5 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+          >
+            {isInMoreThisWeek ? "Move to New Dish" : "Pick This Dish"}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function PlanPage() {
+  const settings = getSettings();
+  const cookLog = getCookLog();
+
+  const [plan, setPlan] = useState<WeeklyPlan | null>(() => {
+    if (!settings) return null;
+    const existingPlan = getPlan();
+    if (existingPlan) return existingPlan;
+    const generated = generateWeeklyPlan(getAllRecipes(null), settings, cookLog);
+    return savePlan(generated);
+  });
+
+  const [carouselIndex, setCarouselIndex] = useState(0);
+
+  if (!settings || !plan) {
+    return (
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 text-center shadow-sm">
+        <span className="inline-block rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
+          Zero-Login Setup
+        </span>
+        <h1 className="mt-3 text-xl font-bold tracking-tight text-white">
+          Build your weekly lunch plan
+        </h1>
+        <p className="mt-1.5 text-sm text-slate-300">
+          Shop day, dishes/week, and exclusions — saved locally.
+        </p>
+        <Link
+          to="/setup"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+        >
+          Get Started (&lt;2 min)
+        </Link>
+      </section>
+    );
+  }
+
+  const allRecipes = getAllRecipes(plan);
+  const recipeById = new Map<string, Recipe>(
+    allRecipes.map((recipe) => [recipe.id, recipe]),
+  );
+
+  const plannedRecipes = plan.recipeIds
+    .map((id) => recipeById.get(id))
+    .filter((recipe): recipe is Recipe => Boolean(recipe));
+
+  const newDish = plan.newDishId ? recipeById.get(plan.newDishId) ?? null : null;
+  const remainingRecipes = plannedRecipes.filter(
+    (recipe) => recipe.id !== newDish?.id,
+  );
+  const remainingIds = new Set(remainingRecipes.map((r) => r.id));
+
+  // Full list of eligible recipes for the carousel:
+  // current New Dish first, then all unused eligible recipes, then the other dishes in More This Week.
+  const eligibleRecipes = allRecipes.filter(
+    (r) => !matchesDietaryExclusions(r, settings.dietaryExclusions),
+  );
+  const carouselCandidates: Recipe[] = newDish
+    ? [
+        newDish,
+        ...eligibleRecipes.filter(
+          (r) => r.id !== newDish.id && !remainingIds.has(r.id),
+        ),
+        ...remainingRecipes,
+      ]
+    : eligibleRecipes;
+
+  const safeCarouselIndex =
+    carouselCandidates.length > 0
+      ? ((carouselIndex % carouselCandidates.length) +
+          carouselCandidates.length) %
+        carouselCandidates.length
+      : 0;
+  const activeCarouselRecipe =
+    carouselCandidates[safeCarouselIndex] ?? newDish ?? null;
+
+  const macroSummary = summarizeCookLogMacros(cookLog);
+  const plannedWeekMacros = plannedRecipes.reduce<Macros>(
+    (acc, recipe) => ({
+      carbsGrams: acc.carbsGrams + recipe.macros.carbsGrams,
+      fatsGrams: acc.fatsGrams + recipe.macros.fatsGrams,
+      proteinGrams: acc.proteinGrams + recipe.macros.proteinGrams,
+    }),
+    { carbsGrams: 0, fatsGrams: 0, proteinGrams: 0 },
+  );
+
+  const handleKeepNewDish = () => {
+    const updated = savePlan({ ...plan, newDishKept: true });
+    setPlan(updated);
+  };
+
+  const handlePickFromCarousel = (replacementId: string) => {
+    if (!newDish || replacementId === newDish.id) return;
+
+    let nextPlan: WeeklyPlan;
+    if (plan.recipeIds.includes(replacementId)) {
+      // Trade slots between current newDish and the selected More This Week dish
+      const nextIds = plan.recipeIds.map((id) => {
+        if (id === newDish.id) return replacementId;
+        if (id === replacementId) return newDish.id;
+        return id;
+      });
+      nextPlan = {
+        ...plan,
+        recipeIds: nextIds,
+        newDishId: replacementId,
+        newDishKept: false,
+      };
+    } else {
+      nextPlan = replaceMealInPlan(plan, newDish.id, replacementId);
+    }
+
+    setPlan(savePlan(nextPlan));
+    setCarouselIndex(0);
+  };
+
+  // One-click swap on any "More This Week" card:
+  // Swaps this card straight with the current selection in the carousel.
+  const handleSwapWithCarousel = (targetRecipeId: string) => {
+    if (!activeCarouselRecipe || activeCarouselRecipe.id === targetRecipeId) {
+      return;
+    }
+
+    let nextPlan: WeeklyPlan;
+    if (plan.recipeIds.includes(activeCarouselRecipe.id)) {
+      // Trade places with the dish currently selected in the carousel (e.g. New Dish)
+      const nextIds = plan.recipeIds.map((id) => {
+        if (id === targetRecipeId) return activeCarouselRecipe.id;
+        if (id === activeCarouselRecipe.id) return targetRecipeId;
+        return id;
+      });
+      const swappedWithNewDish = plan.newDishId === activeCarouselRecipe.id;
+      nextPlan = {
+        ...plan,
+        recipeIds: nextIds,
+        newDishId: swappedWithNewDish ? targetRecipeId : plan.newDishId,
+        newDishKept: swappedWithNewDish ? false : plan.newDishKept,
+      };
+    } else {
+      // Put the carousel's current preview dish straight into this More This Week slot
+      nextPlan = replaceMealInPlan(plan, targetRecipeId, activeCarouselRecipe.id);
+    }
+
+    setPlan(savePlan(nextPlan));
+    setCarouselIndex(0);
+  };
+
+  const handleRegenerateWeek = () => {
+    const fresh = generateWeeklyPlan(allRecipes, settings, cookLog);
+    const saved = savePlan({
+      ...fresh,
+      customRecipes: plan.customRecipes,
+    });
+    setPlan(saved);
+    setCarouselIndex(0);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-white">
+            Weekly Plan
+          </h1>
+          <span className="text-xs font-medium text-slate-400 tabular-nums">
+            {plannedRecipes.length}{" "}
+            {plannedRecipes.length === 1 ? "dish" : "dishes"}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={handleRegenerateWeek}
+          className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/60 hover:text-white"
+        >
+          Shuffle Week
+        </button>
+      </header>
+
+      {/* Cooked & Planned Macro Visual Chart */}
+      <CookedMacroChart
+        today={macroSummary.today}
+        week={macroSummary.week}
+        todayCount={macroSummary.todayCount}
+        weekCount={macroSummary.weekCount}
+        plannedWeekMacros={plannedWeekMacros}
+      />
+
+      {/* Highlighted New Dish Carousel Card */}
+      {newDish ? (
+        <NewDishCarouselCard
+          candidates={carouselCandidates}
+          activeIndex={safeCarouselIndex}
+          onChangeIndex={setCarouselIndex}
+          currentDish={newDish}
+          isKept={plan.newDishKept}
+          isInMoreThisWeek={
+            activeCarouselRecipe
+              ? remainingIds.has(activeCarouselRecipe.id)
+              : false
+          }
+          onPick={handlePickFromCarousel}
+          onKeep={handleKeepNewDish}
+        />
+      ) : null}
+
+      {/* Remaining Weekly Dishes (1-Click Swap Straight Into Current Carousel Selection) */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-200">
+            {newDish ? "More This Week" : "This Week"}
+          </h2>
+          <Link
+            to="/setup"
+            className="text-xs font-medium text-emerald-300 hover:text-emerald-200"
+          >
+            Preferences
+          </Link>
+        </div>
+
+        {plannedRecipes.length === 0 ? (
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-center">
+            <p className="text-sm text-slate-300">
+              No recipes matched your exclusions.
+            </p>
+            <Link
+              to="/setup"
+              className="mt-3 inline-flex items-center rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+            >
+              Adjust Exclusions
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {remainingRecipes.map((recipe) => {
+              const canSwap =
+                Boolean(activeCarouselRecipe) &&
+                activeCarouselRecipe?.id !== recipe.id;
+
+              return (
+                <article
+                  key={recipe.id}
+                  className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3 transition hover:border-slate-700"
+                >
+                  <RecipeImage
+                    recipe={recipe}
+                    className="h-20 w-20 shrink-0 rounded-xl object-cover"
+                  />
+
+                  <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-0.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-white">
+                        {recipe.title}
+                      </h3>
+                      <span className="shrink-0 rounded-full border border-slate-700 bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-slate-300 tabular-nums">
+                        {recipe.activeMinutes}m
+                      </span>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <MacroPills macros={recipe.macros} compact />
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {canSwap ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSwapWithCarousel(recipe.id)}
+                            title={
+                              activeCarouselRecipe
+                                ? `Swap with ${activeCarouselRecipe.title}`
+                                : "Swap with carousel selection"
+                            }
+                            className="rounded-lg border border-slate-700 bg-slate-950/70 px-2 py-1 text-xs font-semibold text-slate-300 transition hover:border-emerald-400 hover:text-white"
+                          >
+                            Swap
+                          </button>
+                        ) : null}
+                        <Link
+                          to="/cook/$recipeId"
+                          params={{ recipeId: recipe.id }}
+                          className="inline-flex items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+                        >
+                          Cook →
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

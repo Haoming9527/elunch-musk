@@ -44,7 +44,7 @@ export const UserSettingsSchema = z.object({
   shopDay: z.number().int().min(0).max(6), // 0=Sun..6=Sat
   shopTime: z.string(), // "10:00"
   nudgeLeadHours: z.number().default(16), // default: evening before
-  mealsPerWeek: z.number().int().min(1).max(14).default(5),
+  mealsPerWeek: z.number().int().min(1).max(14).default(3),
   dietaryExclusions: z.array(z.string()).default([]),
   timezone: z.string(),
   email: z.string().email().optional(),
@@ -59,3 +59,35 @@ export const HealthResponseSchema = z.object({
 });
 
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
+
+export const WeeklyPlanSchema = z.object({
+  weekStartIso: z.string(),
+  recipeIds: z.array(z.string()),
+  newDishId: z.string().nullable(),
+  newDishKept: z.boolean().default(false),
+  customRecipes: z.array(RecipeSchema).default([]),
+});
+
+export type WeeklyPlan = z.infer<typeof WeeklyPlanSchema>;
+
+export const GroceriesStateSchema = z.object({
+  checkedOwned: z.array(z.string()).default([]),
+  checkedInCart: z.array(z.string()).default([]),
+  carriedOverMissing: z.array(z.string()).default([]),
+});
+
+export type GroceriesState = z.infer<typeof GroceriesStateSchema>;
+
+export const CookLogEntrySchema = z.object({
+  recipeId: z.string(),
+  title: z.string(),
+  cookedAtIso: z.string(),
+  macros: MacrosSchema,
+  savedTimePulse: z.enum(["yes", "somewhat", "no"]).optional(),
+});
+
+export type CookLogEntry = z.infer<typeof CookLogEntrySchema>;
+
+export const CookLogSchema = z.array(CookLogEntrySchema);
+
+export type CookLog = z.infer<typeof CookLogSchema>;
