@@ -1,0 +1,323 @@
+# Implementation Specification: E-lunch Musk (v1.0 MVP)
+
+| Field | Detail |
+| :--- | :--- |
+| **Product** | E-lunch Musk |
+| **Role** | VP of Engineering |
+| **Delivery Strategy** | Vertical Slices (each slice ships an end-to-end runnable capability) |
+| **Source Docs** | [PRD.md](./PRD.md), [Q.md](./Q.md), [BRIEF.md](./BRIEF.md) |
+| **Last Updated** | 2026-12-05 |
+
+---
+
+## 1. Architecture Overview
+
+E-lunch Musk v1 is a **single-container TypeScript monorepo** deployed to **Google Cloud Run**. The Node.js/Express server serves the built Vite/React PWA static assets and acts as a thin proxy for Gemini Live (`gemini-3.8-live`), Gemini text (`gemini-4-hydrogen`), and pre-shop nudges (Web Push + Resend email). All user meal plans, cook logs, and grocery checklists live **local-first in browser storage** (zero login).
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│  Mobile Browser (PWA) — Vite + React + TanStack Router/Query       │
+│  • Local persistence: localStorage (plans, checklist, cook log)    │
+│  • Screen Wake Lock API + Web Audio AudioWorklet (16k in / 24k out)│
+│  • Client-side .ics generator + Web Push subscription              │
+└───────────────────┬───────────────────────────────┬────────────────┘
+                    │ HTTPS (REST)                  │ WSS (/api/live-ws)
+                    ▼                               ▼
+┌────────────────────────────────────────────────────────────────────┐
+│  Google Cloud Run (Single Docker Container — Node.js + Express)    │
+│  • Serves built PWA static files (client/dist)                     │
+│  • POST /api/ai-recipe        → @google/genai (gemini-4-hydrogen)  │
+│  • WS   /api/live-ws          → @google/genai (gemini-3.8-live)    │
+│  • POST /api/nudges/subscribe → stores schedule (Firestore / JSON) │
+│  • POST /api/nudges/dispatch  → Cloud Scheduler hourly trigger     │
+└───────────────────┬───────────────────────────────┬────────────────┘
+                    │                               │
+                    ▼                               ▼
+         Google Gemini API                 Resend API + Web Push
+    (gemini-3.8-live / 4-hydrogen)      (Email & Push Notifications)
+```
+
+### Key Technical Choices (Locked in `Q.md`)
+- **Frontend:** Vite + React 19 + TypeScript + TanStack Router + TanStack Query + Tailwind CSS.
+- **Backend:** Node.js 22 + Express + `ws` (WebSocket server) + `@google/genai` (`>=3.5.0`).
+- **Hosting:** Google Cloud Run (HTTPS out of the box—required for PWA, Mic, Wake Lock, and Web Push—plus native WebSocket support up to 60 min timeout).
+- **Nudge Persistence & Cron:** Google Cloud Scheduler (hourly) hitting `POST /api/nudges/dispatch` + Firestore (free tier) in production, with a local `.data/nudges.json` fallback in local dev so zero GCP setup is needed to run locally.
+- **Voice Proxy Strategy:** Fastest direct prototype path—browser streams 16kHz PCM over `/api/live-ws` to Express, which proxies directly to `ai.live.connect({ model: 'gemini-3.8-live' })` using `GEMINI_API_KEY` from Cloud Run environment variables.
+- **Verification Bar:** TypeScript strict mode + Zod runtime validation + **smoke tests only** per vertical slice.
+
+---
+
+## 2. Repository & Directory Structure
+
+```text
+elunch-musk/
+├── package.json                 # npm workspaces: ["shared", "client", "server"]
+├── Dockerfile                   # Multi-stage build: builds client + server, runs Express
+├── shared/                      # Shared TypeScript types, Zod schemas & 10 starter recipes
+│   ├── schemas.ts               # Recipe, WeeklyPlan, GroceryItem, UserSettings, WS messages
+│   ├── recipes.ts               # ~10 curated solo-portion, ≤25 min tested starter recipes
+│   └── grocery.ts               # Pure functions: plan rotation + deduplicated grocery merge
+├── client/                      # Vite + React + TanStack PWA
+│   ├── public/
+│   │   ├── manifest.json        # PWA manifest (display: standalone)
+│   │   ├── sw.js                # Minimal Service Worker (Web Push + notification click)
+│   │   └── audio-processor.js   # AudioWorklet for 16kHz PCM mic capture
+│   └── src/
+│       ├── main.tsx
+│       ├── router.tsx           # TanStack Router routes: /, /setup, /plan, /groceries, /cook/$recipeId
+│       ├── store/localStore.ts  # Typed localStorage read/write helpers
+│       ├── lib/
+│       │   ├── wakeLock.ts      # Screen Wake Lock acquire/release + visibilitychange
+│       │   ├── liveAudio.ts     # WebSocket client + 16kHz capture + 24kHz PCM playback queue
+│       │   └── ics.ts           # Client-side recurring .ics calendar file generator
+│       └── features/
+│           ├── setup/           # Slice 1
+│           ├── plan/            # Slice 1 + Slice 4 (AI Suggested Recipe modal)
+│           ├── groceries/       # Slice 2 + Slice 5 (Nudge settings)
+│           └── cook/            # Slice 3 (Hands-free Gemini Live cooking UI)
+└── server/                      # Thin Node.js + Express + ws proxy
+    └── src/
+        ├── index.ts             # Express app + HTTP/WS upgrade + static client serving
+        ├── routes/
+        │   ├── health.ts        # GET /api/health
+        │   ├── aiRecipe.ts      # POST /api/ai-recipe (max 3 questions → Recipe JSON)
+        │   └── nudges.ts        # POST /api/nudges/subscribe & /api/nudges/dispatch
+        ├── live/
+        │   └── liveProxy.ts     # WS /api/live-ws ↔ Gemini Live (gemini-3.8-live)
+        └── store/
+            └── nudgeStore.ts    # Local JSON in dev, Firestore in Cloud Run
+```
+
+---
+
+## 3. Shared Data Contracts (`shared/schemas.ts`)
+
+All boundaries (localStorage, REST payloads, AI structured outputs, WebSocket control frames) are validated with **Zod**.
+
+```ts
+export const IngredientSchema = z.object({
+  name: z.string(),               // normalized lowercase for merging, e.g. "scallions"
+  quantity: z.number().positive(),
+  unit: z.string(),               // e.g. "g", "tbsp", "stalks", "pcs"
+  category: z.enum(["Produce", "Protein", "Pantry", "Dairy"]),
+  substitutes: z.array(z.string()).default([]),
+});
+
+export const RecipeStepSchema = z.object({
+  index: z.number().int().positive(),
+  instruction: z.string(),        // atomic, ≤25 words, voice-friendly
+  timerSeconds: z.number().int().positive().nullable(),
+});
+
+export const RecipeSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  activeMinutes: z.number().int().max(25),
+  servings: z.literal(1),
+  source: z.enum(["curated", "ai"]),
+  tags: z.array(z.string()),
+  ingredients: z.array(IngredientSchema),
+  steps: z.array(RecipeStepSchema),
+});
+
+export const UserSettingsSchema = z.object({
+  shopDay: z.number().int().min(0).max(6),   // 0=Sun..6=Sat
+  shopTime: z.string(),                      // "10:00"
+  nudgeLeadHours: z.number().default(16),    // default: evening before
+  mealsPerWeek: z.number().int().min(1).max(14).default(5),
+  dietaryExclusions: z.array(z.string()).default([]),
+  timezone: z.string(),
+  email: z.string().email().optional(),
+  pushEnabled: z.boolean().default(false),
+});
+```
+
+LocalStorage keys (`elunch_v1_*`):
+- `elunch_v1_settings`: `UserSettings`
+- `elunch_v1_plan`: `{ weekStartIso, recipeIds[], newDishId, customRecipes: Recipe[] }`
+- `elunch_v1_groceries`: `{ checkedOwned: string[], checkedInCart: string[], carriedOverMissing: string[] }`
+- `elunch_v1_cooklog`: `Array<{ recipeId, cookedAtIso, savedTimePulse?: "yes" | "somewhat" | "no" }>`
+
+---
+
+## 4. Vertical Slices (Ordered by Risk & Value)
+
+Each slice is independently deployable to Cloud Run and verified with a concise smoke test before moving to the next slice.
+
+---
+
+### Slice 0: Walking Skeleton & Cloud Run Pipeline
+**Goal:** Stand up the monorepo, PWA shell, Express server, and Cloud Run deployment so every subsequent slice can be tested on a real phone over HTTPS.
+
+**Scope:**
+- Initialize npm workspaces (`shared`, `client`, `server`) with TypeScript strict mode.
+- Client: Vite + React + Tailwind + TanStack Router + TanStack Query + `manifest.json` + stub `sw.js`.
+- Server: Express serving `GET /api/health` (`{ ok: true, ts }`) and static files from `client/dist` with SPA fallback.
+- Multi-stage `Dockerfile` + `deploy.sh` script for `gcloud run deploy`.
+
+**Smoke Test (Slice 0):**
+1. Run `npm run dev` locally → open `http://localhost:5173`, confirm app renders and `GET /api/health` returns `200`.
+2. Deploy to Cloud Run → open HTTPS URL on mobile phone, confirm installable PWA banner/manifest is valid.
+
+---
+
+### Slice 1: Zero-Login Setup, 10 Starter Recipes & Weekly Plan
+**Goal:** Deliver the core weekly planning loop and novelty mechanic (PRD FR-1, FR-2.1–FR-2.3).
+
+**Scope:**
+- Author `shared/recipes.ts` with **10 tested, solo-portion, ≤25 min recipes** sharing an overlapping pantry backbone (to protect food-waste and spend guardrails).
+- Implement `shared/grocery.ts` plan generator:
+  - Filters out dietary exclusions and recipes cooked in the last 7 days.
+  - Picks `mealsPerWeek` recipes, explicitly tagging **1 un-cooked recipe as `newDishId`**.
+- Client `/setup` route: ≤2-minute zero-login form (shop day/time, meal count, dietary exclusions) saved to `localStorage`.
+- Client `/plan` route: displays this week's meals, highlights the **New Dish** card with **"Keep"** / **"Opt Out & Swap"** (immediately swaps to another recipe without repeat), and links each dish to `/cook/$recipeId`.
+
+**Smoke Test (Slice 1):**
+1. Fresh browser session → complete `/setup` in <2 min → lands on `/plan` with configured meal count and 1 highlighted New Dish.
+2. Click **"Opt Out & Swap"** → New Dish swaps cleanly; reload page → plan persists in `localStorage`.
+
+---
+
+### Slice 2: Deduplicated Grocery Checklist & Pantry Check-Off
+**Goal:** Deliver the pre-shop grocery checklist so users only buy what they actually need (PRD FR-3.1, FR-3.2).
+
+**Scope:**
+- Implement `mergeIngredients(recipes, carriedOverMissing)` in `shared/grocery.ts`:
+  - Deduplicates by normalized `(name, unit)`, sums quantities, and groups by `Produce | Protein | Dairy | Pantry`.
+  - Appends any `carriedOverMissing` items flagged during prior cook sessions.
+- Client `/groceries` route:
+  - Tap an item to toggle **"Already have"** (strikes through & sinks to bottom) or **"In cart"** while shopping.
+  - Shows a clean count badge (`X items left to buy`).
+  - Automatically updates whenever the weekly plan changes (e.g., after swapping the new dish).
+
+**Smoke Test (Slice 2):**
+1. Verify two recipes sharing an ingredient (e.g., `scallions` + `garlic`) merge into single summed rows.
+2. Tap 3 items as "Already have", swap a dish on `/plan`, return to `/groceries` → list recalculates while preserving "Already have" state for unchanged ingredients.
+
+---
+
+### Slice 3: Hands-Free Voice Cooking via Gemini Live (`gemini-3.8-live`)
+**Goal:** De-risk the core UX bet—cook a full dish hands-free without unlocking the phone (PRD FR-4, FR-5).
+
+**Scope:**
+- **Server (`server/src/live/liveProxy.ts`):**
+  - Attach `ws` server to Express HTTP server at `/api/live-ws`.
+  - On client `{ type: "start", recipe }` JSON message:
+    - Open Gemini Live session via `@google/genai` (`ai.live.connect({ model: "gemini-3.8-live", config })`).
+    - `config`:
+      - `responseModalities: ["audio"]`
+      - `systemInstruction`: concise kitchen sous-chef persona grounded in the exact `recipe` JSON (1–3 short spoken sentences per turn; proactively offer pantry substitutions if user says an ingredient is missing).
+      - `tools`: declare 3 async tools with `behavior: "NON_BLOCKING"`:
+        1. `set_timer({ label: string, durationSeconds: number })`
+        2. `update_step({ stepNumber: number })`
+        3. `flag_missing_ingredient({ itemName: string })`
+    - Forward binary audio chunks from browser → `session.sendRealtimeInput({ audio: { data: base64, mimeType: "audio/pcm;rate=16000" } })`.
+    - Forward Gemini `inlineData` PCM (24kHz) → binary frames to browser.
+    - Forward `serverContent.interrupted === true` → `{ type: "interrupted" }` JSON frame to browser.
+    - Forward `toolCall` events → `{ type: "tool_call", name, args }` to browser and immediately return `toolResponse` to Gemini so voice never stalls.
+    - Enforce safety timeout: auto-close session after 45 min max or 10 min of silence.
+- **Client (`client/src/features/cook/` & `lib/liveAudio.ts`):**
+  - Tap **"Start Cooking"** once → acquires **Screen Wake Lock** (`wakeLock.ts`) + `getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })` + opens `/api/live-ws`.
+  - `AudioWorklet` downsamples mic input to 16kHz 16-bit mono PCM and streams over WS; Web Audio playback queue schedules incoming 24kHz PCM chunks and **flushes immediately** on `{ type: "interrupted" }`.
+  - Minimalist glanceable UI (strictly voice-led, not a scrollable recipe):
+    - Dish title, huge `Step X / N` badge, live voice state ring (`Listening / Speaking`), active countdown timers (with Web Audio chime on completion).
+    - Noisy-kitchen fallback bar: oversized **Push-to-Talk / Mute**, **Next Step** (sends `{ type: "text", text: "Next step" }`), and **End & Mark Cooked**.
+  - On `flag_missing_ingredient`: appends item to `carriedOverMissing` in `localStorage` and shows a brief toast.
+  - On completion: writes entry to `elunch_v1_cooklog` + optional 1-tap **"Saved time?"** pulse (`Yes / Somewhat / No`).
+
+**Smoke Test (Slice 3):**
+1. Open `/cook/<recipeId>` on a real mobile phone over Cloud Run HTTPS and tap **"Start Cooking"**.
+2. Do not touch the phone: say *"Next step"*, interrupt Gemini mid-sentence with *"Wait, how much garlic?"*, say *"I'm out of scallions"*, and say *"Set a 10-second timer"*.
+3. Confirm: screen stays awake, barge-in stops audio cleanly, timer chimes at 0s, missing item appears in `/groceries`, and marking cooked records the log.
+
+---
+
+### Slice 4: "AI Suggested Recipe" (Max 3 Questions)
+**Goal:** Deliver the on-demand novelty button capped at 3 AI-generated preference questions (PRD FR-2.4).
+
+**Scope:**
+- **Server (`server/src/routes/aiRecipe.ts`):**
+  - `POST /api/ai-recipe` accepting `{ answers: Array<{ question: string, answer: string }>, dietaryExclusions: string[], existingTitles: string[] }`.
+  - Uses `@google/genai` (`ai.interactions.create`) with **`gemini-4-hydrogen`** and strict structured JSON output:
+    - If `answers.length < 3`, model returns `{ status: "question", question: string, quickChips: string[] }` (short question + 3–4 tappable chips for mobile speed) OR may finalize early if confident.
+    - When `answers.length === 3`, prompt **forces** `{ status: "recipe", recipe: Recipe }` constrained to: `servings: 1`, `activeMinutes <= 25`, `<= 8` everyday ingredients, atomic voice-friendly steps.
+    - Server validates output with `RecipeSchema.parse(...)` before returning.
+- **Client (`client/src/features/plan/AiRecipeModal.tsx`):**
+  - **"AI Suggested Recipe"** button on `/plan` opens a compact modal with a `Question X of 3` progress indicator, tappable quick chips + free-text input.
+  - Preview card shows the generated recipe with **"Add to This Week"** (or **"Replace a Meal"**) → saves into `customRecipes`, updates `/plan`, and immediately merges its ingredients into `/groceries`.
+
+**Smoke Test (Slice 4):**
+1. Tap **"AI Suggested Recipe"** on `/plan`, answer 3 questions (confirm it never asks a 4th).
+2. Accept the returned recipe → verify it appears on `/plan`, its ingredients appear on `/groceries`, and tapping it opens a working Slice 3 voice cooking session.
+
+---
+
+### Slice 5: Pre-Shop Nudges (Web Push + Resend Email + `.ics` Fallback)
+**Goal:** Close the weekly timing loop so the phone pings *before* the user shops—including on iOS Safari (PRD FR-3.3).
+
+**Scope:**
+- **Client (`lib/ics.ts` + `/setup` & `/groceries` nudge controls):**
+  - **`.ics` download:** Generates a weekly recurring `VCALENDAR` file at `(shopDay, shopTime - nudgeLeadHours)` with the app URL in the event description (works on iOS/Android with zero server dependency).
+  - **Web Push:** Requests `Notification.requestPermission()`, subscribes via Service Worker `pushManager.subscribe` (VAPID public key), and posts subscription + schedule to `POST /api/nudges/subscribe`.
+  - **Email (Resend):** Optional email input posts `{ email, shopDay, shopTime, nudgeLeadHours, timezone }` to `POST /api/nudges/subscribe`.
+- **Server (`server/src/routes/nudges.ts` & `store/nudgeStore.ts`):**
+  - `POST /api/nudges/subscribe`: saves schedule to Firestore (`nudge_schedules` collection in Cloud Run; `.data/nudges.json` locally).
+  - `POST /api/nudges/dispatch` (protected by a simple shared header `X-Cron-Secret`): checks schedules due in the current hour and sends:
+    - Web Push via `web-push` (payload opens `/groceries` on tap via `sw.js`).
+    - Email via **Resend REST API** with a concise subject (*"Time to check your E-lunch Musk grocery list"*) and direct link to `/groceries`.
+- **GCP Ops:** Create 1 Google Cloud Scheduler job hitting `POST https://<cloud-run-url>/api/nudges/dispatch` every hour (`0 * * * *`).
+
+**Smoke Test (Slice 5):**
+1. Download `.ics` on iOS/macOS and verify recurring weekly reminder imports at the right time.
+2. Register test email + Web Push in `/setup`, manually invoke `POST /api/nudges/dispatch` with `X-Cron-Secret`, and confirm both the Resend email and Web Push notification arrive and deep-link to `/groceries`.
+
+---
+
+## 5. API & WebSocket Protocol Summary
+
+| Endpoint / Channel | Method | Request | Response |
+| :--- | :--- | :--- | :--- |
+| `/api/health` | `GET` | — | `{ ok: true, ts: string }` |
+| `/api/ai-recipe` | `POST` | `{ answers[], dietaryExclusions[], existingTitles[] }` | `{ status: "question", question, quickChips[] }` or `{ status: "recipe", recipe: Recipe }` |
+| `/api/nudges/subscribe` | `POST` | `{ deviceId, schedule, pushSubscription?, email? }` | `{ ok: true }` |
+| `/api/nudges/dispatch` | `POST` | Header `X-Cron-Secret` | `{ sentPush: number, sentEmail: number }` |
+| `/api/live-ws` | `WS` | Client → Server: `{ type: "start", recipe }`, `{ type: "text", text }`, binary `16kHz PCM` | Server → Client: `{ type: "ready" }`, `{ type: "interrupted" }`, `{ type: "tool_call", name, args }`, `{ type: "error", message }`, binary `24kHz PCM` |
+
+---
+
+## 6. Cloud Run Deployment & Operational Config
+
+### Required Environment Variables (Cloud Run)
+- `GEMINI_API_KEY` — Google Gemini API key (for `gemini-3.8-live` and `gemini-4-hydrogen`).
+- `RESEND_API_KEY` — Resend API key for email fallback nudges.
+- `RESEND_FROM_EMAIL` — Verified sender address (or Resend onboarding sender for prototype).
+- `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` — For Web Push.
+- `CRON_SECRET` — Shared secret header for Cloud Scheduler `/api/nudges/dispatch`.
+- `APP_BASE_URL` — Public Cloud Run HTTPS URL (used in email/push deep links).
+
+### Cloud Run Service Flags
+```bash
+gcloud run deploy elunch-musk \
+  --source . \
+  --region asia-southeast1 \
+  --allow-unauthenticated \
+  --timeout 3600 \
+  --session-affinity \
+  --min-instances 0 \
+  --max-instances 3
+```
+- `--timeout 3600`: keeps Gemini Live WebSocket sessions alive for up to 60 minutes (covers any 25–45 min cook session).
+- `--min-instances 0`: scales to zero when idle so prototype hosting cost stays near \$0.
+
+---
+
+## 7. Smoke Test Checklist (Definition of Done)
+
+| Slice | Smoke Test Verification | Pass? |
+| :--- | :--- | :---: |
+| **Slice 0** | Local dev & Cloud Run HTTPS load + `/api/health` `200` + valid PWA manifest | ☐ |
+| **Slice 1** | Setup completes in <2 min; weekly plan shows 1 New Dish; Opt Out swaps & persists on reload | ☐ |
+| **Slice 2** | Shared ingredients merge accurately; "Already have" state persists across reloads & plan swaps | ☐ |
+| **Slice 3** | Real phone hands-free cook via `gemini-3.8-live`: Wake Lock holds, barge-in interrupts audio, timer chimes, missing item carries to `/groceries` | ☐ |
+| **Slice 4** | "AI Suggested Recipe" asks ≤3 questions, returns valid ≤25-min recipe, merges into `/groceries`, cooks via Slice 3 | ☐ |
+| **Slice 5** | `.ics` imports cleanly; manual `/api/nudges/dispatch` delivers Resend email + Web Push deep-linking to `/groceries` | ☐ |
