@@ -9,8 +9,9 @@
     "server"
   ],
   "scripts": {
+    "animation:check": "npm run build -w shared && npm run voice:check -w server -- --animation",
     "voice:check": "npm run build -w shared && npm run voice:check -w server --",
-    "predev": "npm run build -w shared",
+    "predev": "node --env-file-if-exists=.env scripts/check-dev-port.mjs && npm run build -w shared",
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w shared && npm run build -w client && npm run build -w server",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w client && npm run typecheck -w server",

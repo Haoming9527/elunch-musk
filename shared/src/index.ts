@@ -4,3 +4,4 @@ export * from "./liveSchemas.js";
 export * from "./recipes.js";
 export * from "./foodCatalog.js";
 export * from "./grocery.js";
+export * from "./cookingAnimation.js";

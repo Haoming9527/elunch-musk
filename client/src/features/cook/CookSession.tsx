@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { CookingAction, CookingImage, Recipe } from "@elunch/shared";
+import type { CookingAction, CookingAnimation, CookingImage, Recipe } from "@elunch/shared";
+import { StepAnimation } from "./StepAnimation";
 import { LiveAudio } from "../../lib/liveAudio";
 import { keepScreenAwake } from "./wakeLock";
 
@@ -16,6 +17,8 @@ export function CookSession({recipe,onFlagMissingIngredient,onCompleteCooking,on
   const [state,setState] = useState("Idle");
   const [step,setStep] = useState(1);
   const [image,setImage] = useState<CookingImage | null>(null);
+  const [animations,setAnimations] = useState<Record<number,CookingAnimation>>({});
+  const animation = animations[step];
   const [notice,setNotice] = useState("");
   const [muted,setMuted] = useState(false);
   const [timers,setTimers] = useState<Timer[]>([]);
@@ -26,6 +29,14 @@ export function CookSession({recipe,onFlagMissingIngredient,onCompleteCooking,on
   const clock = useRef<Timer[]>([]);
   const completionId = useRef("");
   const active = state === "Speaking" || state === "Listening";
+  useEffect(() => {
+    if (!active || animation) return;
+    // Give the chef's current turn time to deliver its animation tool call.
+    const timer = window.setTimeout(() => {
+      audio.current?.text("Call animate_cooking_step for the displayed step "+step+". Keep the current cooking position.");
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [active, step, animation]);
   function stop() {
     audio.current?.close(); audio.current = null;
     unlock.current?.(); unlock.current = null;
@@ -72,9 +83,12 @@ export function CookSession({recipe,onFlagMissingIngredient,onCompleteCooking,on
   async function start() {
     if (audio.current) return;
     setImage(null);
+    setAnimations({});
     setNotice(""); setState("Connecting"); setStep(1); setMuted(false); setPulse(null);
     try {
-      const live = new LiveAudio({state:setState,tool:act,image:setImage,error:message => {
+      const live = new LiveAudio({state:setState,tool:act,image:setImage,animation:plan=>{
+        if (plan) setAnimations(previous => ({...previous,[plan.stepNumber]:plan}));
+      },error:message => {
         stop(); setTimers([]); setState("Idle"); setNotice(message);
       }});
       audio.current = live; unlock.current = keepScreenAwake(); await live.start(recipe);
@@ -90,6 +104,7 @@ export function CookSession({recipe,onFlagMissingIngredient,onCompleteCooking,on
     {state === "Connecting" && <p role="status">Connecting microphone and chef…</p>}
     {active && <><p className="flex items-center gap-3" role="status"><span className={"size-5 rounded-full border-4 "+(state==="Speaking"?"animate-pulse border-amber-400":"border-emerald-400")}/>{state==="Listening" && muted?"Microphone muted":state}</p>
       <h2 className="text-4xl font-bold">Step {step} / {recipe.steps.length}</h2><p className="text-xl">{recipe.steps[step-1]?.instruction}</p>
+      {animation && <StepAnimation key={JSON.stringify(animation)} plan={animation} recipe={recipe}/>}
       <button className={button} disabled={image?.status==="loading" && image.step===step}
         onClick={()=>audio.current?.text("Show me a reference image of step "+step+".")}>Show me this step</button>
       {image?.status==="loading" && <p role="status">Creating an image for step {image.step}…</p>}

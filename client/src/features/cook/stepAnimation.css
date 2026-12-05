@@ -1,0 +1,26 @@
+.cook-stage { position:relative; height:185px; perspective:520px; overflow:hidden; background:#162c32; border-radius:8px; margin-bottom:10px }
+.cook-world,.cook-world div { position:absolute; transform-style:preserve-3d }
+.cook-world { left:50%; top:55%; transform:rotateX(52deg) rotateZ(-16deg) }
+.cook-face { position:absolute; backface-visibility:hidden }
+.cook-pan { width:154px; height:125px; left:-77px; top:-62px; border-radius:50%; background:#485b64; border:6px solid #84949c; box-shadow:0 6px #293941 }
+.cook-handle { transform:translateX(97px) }
+.cook-grip { transform:translateX(34px) }
+.cook-tool { animation:chop .8s ease-in-out infinite }
+.motion-mix .cook-tool { animation:mix 1.2s linear infinite }
+.motion-pour .cook-tool { animation:pour 1.2s ease-in-out infinite }
+.motion-serve .cook-tool { animation:serve 1.2s ease-in-out infinite }
+.motion-toss .cook-piece,.motion-serve .cook-piece,.motion-pour .cook-piece,.motion-heat .cook-piece,.motion-mix .cook-piece { animation:lift .85s ease-in-out infinite; animation-delay:var(--delay) }
+.motion-pour .cook-piece { animation-name:drop }
+.motion-heat .cook-piece { animation-name:simmer }
+.motion-mix .cook-piece { animation-name:swirl }
+.cook-phase-clock { position:absolute; pointer-events:none; animation:phase-duration 3.6s linear forwards }
+.cook-stage[data-paused=true] * { animation-play-state:paused }
+@keyframes phase-duration { from {opacity:0} to {opacity:1} }
+@keyframes chop { 0%,100% {transform:translate3d(-13px,0,42px) rotateY(-18deg)} 55% {transform:translate3d(-13px,0,17px)} }
+@keyframes mix { from {transform:rotateZ(0deg) translate3d(18px,0,17px)} to {transform:rotateZ(360deg) translate3d(18px,0,17px)} }
+@keyframes pour { 0%,100% {transform:translate3d(-23px,0,54px) rotateY(12deg)} 55% {transform:translate3d(-23px,0,54px) rotateY(65deg)} }
+@keyframes serve { 0%,100% {transform:translate3d(-10px,0,12px)} 60% {transform:translate3d(12px,0,47px) rotateY(-12deg)} }
+@keyframes lift { 50% {transform:translate3d(12px,0,33px) rotateY(45deg)} }
+@keyframes drop { from {transform:translate3d(-17px,0,42px) scale(.5)} to {transform:translateZ(0)} }
+@keyframes simmer { 50% {transform:translateZ(3px)} }
+@keyframes swirl { 50% {transform:translate3d(6px,5px,2px) rotateZ(22deg)} }
