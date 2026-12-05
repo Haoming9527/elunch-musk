@@ -1,7 +1,196 @@
-import type { AiRecipeAnswer, Recipe } from "@elunch/shared";
+import type { AiRecipeAnswer, GroceryCategory, Recipe } from "@elunch/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IngredientThumb } from "../../components/IngredientThumb";
 import { MacroPills, RecipeImage } from "../../components/Macros";
 import { requestAiRecipe } from "../../lib/api";
+
+const ORBIT_INGREDIENTS: Array<{
+  name: string;
+  category: GroceryCategory;
+  angleDeg: number;
+}> = [
+  { name: "garlic", category: "Produce", angleDeg: 0 },
+  { name: "cherry tomatoes", category: "Produce", angleDeg: 60 },
+  { name: "salmon", category: "Protein", angleDeg: 120 },
+  { name: "baby spinach", category: "Produce", angleDeg: 180 },
+  { name: "lemon", category: "Produce", angleDeg: 240 },
+  { name: "chili flakes", category: "Pantry", angleDeg: 300 },
+];
+
+const QUESTION_QUIPS = [
+  "Checking your flavor vibe…",
+  "Scanning quick pantry combos…",
+  "Picking the best next question…",
+];
+
+const RECIPE_QUIPS = [
+  "Sizzling up a ≤25 min solo lunch…",
+  "Balancing carbs, fats & protein…",
+  "Plating & photographing your dish…",
+];
+
+function ChefThinkingStage({ isGeneratingRecipe }: { isGeneratingRecipe: boolean }) {
+  const quips = isGeneratingRecipe ? RECIPE_QUIPS : QUESTION_QUIPS;
+  const [quipIndex, setQuipIndex] = useState(0);
+
+  useEffect(() => {
+    setQuipIndex(0);
+    const id = window.setInterval(() => {
+      setQuipIndex((prev) => (prev + 1) % quips.length);
+    }, 2400);
+    return () => window.clearInterval(id);
+  }, [quips.length, isGeneratingRecipe]);
+
+  const radiusPx = 76;
+
+  return (
+    <div className="flex flex-col items-center justify-center py-6 text-center">
+      {/* 3D Orbiting Ingredients + Sizzling Pan Stage */}
+      <div
+        className="relative flex h-44 w-56 items-center justify-center"
+        style={{ perspective: "640px" }}
+        aria-hidden="true"
+      >
+        {/* Soft emerald/amber radial glow */}
+        <div className="pointer-events-none absolute h-24 w-24 rounded-full bg-emerald-500/20 blur-2xl" />
+
+        {/* 3D Tilted Orbital Ring of Ingredient Medallions */}
+        <div className="chef-orbit-ring relative h-40 w-40 rounded-full border border-dashed border-emerald-400/35">
+          {ORBIT_INGREDIENTS.map((item) => {
+            const rad = (item.angleDeg * Math.PI) / 180;
+            const x = Math.cos(rad) * radiusPx;
+            const y = Math.sin(rad) * radiusPx;
+            return (
+              <div
+                key={item.name}
+                style={{
+                  left: `calc(50% + ${x.toFixed(1)}px)`,
+                  top: `calc(50% + ${y.toFixed(1)}px)`,
+                }}
+                className="absolute -translate-x-1/2 -translate-y-1/2"
+              >
+                <div className="chef-orbit-item drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]">
+                  <IngredientThumb
+                    name={item.name}
+                    category={item.category}
+                    size="sm"
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Center Sizzling Skillet + Rising Steam */}
+        <div className="pointer-events-none absolute flex flex-col items-center">
+          {/* Rising steam wisps */}
+          <svg
+            viewBox="0 0 48 24"
+            className="-mb-1.5 h-6 w-12 text-emerald-300/80"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          >
+            <path
+              className="chef-steam-1"
+              d="M14 20 C11 14, 17 10, 14 4"
+            />
+            <path
+              className="chef-steam-2"
+              d="M24 21 C21 15, 27 9, 24 3"
+            />
+            <path
+              className="chef-steam-3"
+              d="M34 20 C31 14, 37 10, 34 4"
+            />
+          </svg>
+
+          {/* Tossing 3D-shaded skillet */}
+          <svg
+            viewBox="0 0 72 44"
+            className="chef-pan-toss h-11 w-[72px] drop-shadow-[0_8px_14px_rgba(0,0,0,0.45)]"
+            fill="none"
+          >
+            {/* Pan handle */}
+            <path
+              d="M48 21 L67 13"
+              stroke="#64748b"
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M49 20.5 L66 13.5"
+              stroke="#94a3b8"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+            {/* Pan outer bowl */}
+            <path
+              d="M8 18 C8 30, 18 36, 30 36 C42 36, 52 30, 52 18 Z"
+              fill="#1e293b"
+              stroke="#475569"
+              strokeWidth="2"
+            />
+            {/* Pan rim */}
+            <ellipse
+              cx="30"
+              cy="18"
+              rx="22"
+              ry="7"
+              fill="#0f172a"
+              stroke="#94a3b8"
+              strokeWidth="2"
+            />
+            {/* Sizzling food glow inside pan */}
+            <ellipse cx="30" cy="18.5" rx="15" ry="4" fill="#10b981" opacity="0.28" />
+            <circle cx="23" cy="18" r="2.4" fill="#f59e0b" />
+            <circle cx="31" cy="19.5" r="2.6" fill="#ef4444" />
+            <circle cx="37" cy="17.5" r="2.2" fill="#22c55e" />
+          </svg>
+        </div>
+      </div>
+
+      <div className="mt-2 space-y-1">
+        <p className="text-sm font-bold text-slate-100">
+          {isGeneratingRecipe
+            ? "Cooking up your recipe & photo…"
+            : "Chef is thinking…"}
+        </p>
+        <p className="text-xs font-medium text-emerald-300/90 transition-opacity">
+          {quips[quipIndex]}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+async function compressImageDataUrl(dataUrl: string, maxSize = 512): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
 
 interface AiRecipeModalProps {
   isOpen: boolean;
@@ -63,7 +252,14 @@ export function AiRecipeModal({
         setQuickChips(result.quickChips);
         setRecipe(null);
       } else {
-        setRecipe(result.recipe);
+        const nextRecipe = result.recipe.imageUrl
+          ? {
+              ...result.recipe,
+              imageUrl: await compressImageDataUrl(result.recipe.imageUrl, 512),
+            }
+          : result.recipe;
+        if (seq !== requestSeqRef.current) return;
+        setRecipe(nextRecipe);
         setCurrentQuestion(null);
         setQuickChips([]);
         setShowReplacePicker(false);
@@ -258,76 +454,74 @@ export function AiRecipeModal({
               </div>
             </div>
           ) : isLoading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-              <div
-                className="h-9 w-9 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400"
-                aria-hidden="true"
-              />
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-slate-100">
-                  {isGeneratingRecipe
-                    ? "Creating your recipe..."
-                    : "Chef is thinking..."}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {isGeneratingRecipe
-                    ? "Balancing macros, pantry items, and prep under 25m."
-                    : "Tailoring the next quick question for your lunch."}
-                </p>
-              </div>
-            </div>
+            <ChefThinkingStage isGeneratingRecipe={isGeneratingRecipe} />
           ) : recipe ? (
             <div className="space-y-4">
               {/* Recipe Preview Card */}
-              <div className="rounded-2xl border border-emerald-500/35 bg-slate-950/75 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                    ✨ AI Recipe
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-slate-200 tabular-nums">
-                      {recipe.activeMinutes}m
+              <div className="overflow-hidden rounded-2xl border border-emerald-500/35 bg-slate-950/75">
+                {/* Generated Dish Photograph */}
+                <div className="relative">
+                  <RecipeImage
+                    recipe={recipe}
+                    className="h-44 w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/15 to-transparent" />
+                  <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 backdrop-blur-sm">
+                      ✨ AI Recipe
                     </span>
-                    <span className="rounded-full border border-slate-800 bg-slate-900 px-2.5 py-0.5 text-[11px] font-medium text-slate-400 tabular-nums">
-                      {recipe.steps.length}{" "}
-                      {recipe.steps.length === 1 ? "step" : "steps"}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-100 tabular-nums backdrop-blur-sm">
+                        {recipe.activeMinutes}m
+                      </span>
+                      <span className="rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-200 tabular-nums backdrop-blur-sm">
+                        {recipe.steps.length}{" "}
+                        {recipe.steps.length === 1 ? "step" : "steps"}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <h3 className="font-display mt-2.5 text-xl font-bold leading-snug text-slate-100">
-                  {recipe.title}
-                </h3>
+                <div className="p-4">
+                  <h3 className="font-display text-xl font-bold leading-snug text-slate-100">
+                    {recipe.title}
+                  </h3>
 
-                <div className="mt-2.5">
-                  <MacroPills macros={recipe.macros} />
-                </div>
-
-                {/* Ingredients */}
-                <div className="mt-4 border-t border-slate-800 pt-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-                      Ingredients
-                    </h4>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
-                      {recipe.ingredients.length} items · 1 serving
-                    </span>
+                  <div className="mt-2.5">
+                    <MacroPills macros={recipe.macros} />
                   </div>
-                  <ul className="mt-2 grid grid-cols-1 gap-1.5">
-                    {recipe.ingredients.slice(0, 8).map((ing, idx) => (
-                      <li
-                        key={`${ing.name}-${idx}`}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/70 px-2.5 py-1.5 text-xs"
-                      >
-                        <span className="truncate font-medium capitalize text-slate-200">
-                          {ing.name}
-                        </span>
-                        <span className="shrink-0 font-semibold text-emerald-300 tabular-nums">
-                          {formatQuantity(ing.quantity)} {ing.unit}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+
+                  {/* Visual Ingredients List */}
+                  <div className="mt-4 border-t border-slate-800 pt-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+                        Ingredients
+                      </h4>
+                      <span className="text-[11px] text-slate-400 tabular-nums">
+                        {recipe.ingredients.length} items · 1 serving
+                      </span>
+                    </div>
+                    <ul className="mt-2.5 grid grid-cols-1 gap-1.5">
+                      {recipe.ingredients.slice(0, 8).map((ing, idx) => (
+                        <li
+                          key={`${ing.name}-${idx}`}
+                          className="flex items-center gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/70 px-2.5 py-1.5 text-xs"
+                        >
+                          <IngredientThumb
+                            name={ing.name}
+                            category={ing.category}
+                            size="sm"
+                          />
+                          <span className="min-w-0 flex-1 truncate font-medium capitalize text-slate-200">
+                            {ing.name}
+                          </span>
+                          <span className="shrink-0 font-semibold text-emerald-300 tabular-nums">
+                            {formatQuantity(ing.quantity)} {ing.unit}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
 

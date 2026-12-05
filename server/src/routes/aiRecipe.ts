@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Modality } from "@google/genai";
 import {
   AiRecipeRequestSchema,
   AiRecipeResponseSchema,
@@ -290,6 +290,47 @@ function sanitizeRecipe(rawRecipe: Record<string, unknown>): Recipe {
   return RecipeSchema.parse(sanitized);
 }
 
+async function generateDishPhotoDataUrl(
+  ai: GoogleGenAI,
+  recipe: Recipe,
+): Promise<string | undefined> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const ingredientNames = recipe.ingredients.map((i) => i.name).join(", ");
+    const response = await ai.models.generateContent({
+      model: process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image",
+      contents: [
+        "Generate one appetizing, overhead editorial food photograph (square 1:1) of the finished single-serving dish.",
+        "Warm natural studio lighting on a dark matte slate tabletop, modern ceramic bowl or plate, crisp focus, no text, no labels, no watermarks.",
+        `Dish: ${recipe.title}`,
+        `Key ingredients: ${ingredientNames}`,
+      ].join("\n"),
+      config: {
+        responseModalities: [Modality.IMAGE],
+        abortSignal: controller.signal,
+        httpOptions: { timeout: 30_000 },
+      },
+    });
+
+    for (const part of response.candidates?.[0]?.content?.parts ?? []) {
+      const image = part.inlineData;
+      if (
+        image?.data &&
+        ["image/png", "image/jpeg", "image/webp"].includes(image.mimeType ?? "")
+      ) {
+        return `data:${image.mimeType};base64,${image.data}`;
+      }
+    }
+    return undefined;
+  } catch (err) {
+    console.warn("AI dish photo generation skipped:", err instanceof Error ? err.message : err);
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 aiRecipeRouter.post("/api/ai-recipe", async (req, res) => {
   const parsedRequest = AiRecipeRequestSchema.safeParse(req.body);
   if (!parsedRequest.success) {
@@ -336,9 +377,14 @@ aiRecipeRouter.post("/api/ai-recipe", async (req, res) => {
         throw new Error("Gemini response did not include a recipe object.");
       }
       const sanitizedRecipe = sanitizeRecipe(rawJson.recipe as Record<string, unknown>);
+      const imageUrl = await generateDishPhotoDataUrl(ai, sanitizedRecipe);
+      const recipeWithPhoto: Recipe = imageUrl
+        ? { ...sanitizedRecipe, imageUrl }
+        : sanitizedRecipe;
+
       validatedResponse = AiRecipeResponseSchema.parse({
         status: "recipe",
-        recipe: sanitizedRecipe,
+        recipe: recipeWithPhoto,
       });
     } else if (rawJson.status === "question") {
       const question = String(rawJson.question ?? "").trim();

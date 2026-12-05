@@ -390,11 +390,12 @@ export function RecipeImage({
   recipe,
   className = "h-20 w-20 rounded-xl object-cover",
 }: {
-  recipe: Pick<Recipe, "id" | "title">;
+  recipe: Pick<Recipe, "id" | "title" | "imageUrl">;
   className?: string;
 }) {
-  const [failedId, setFailedId] = useState<string | null>(null);
-  const showFallback = failedId === recipe.id;
+  const src = recipe.imageUrl || `/images/recipes/${recipe.id}.png`;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showFallback = failedSrc === src;
 
   if (showFallback) {
     return (
@@ -410,10 +411,10 @@ export function RecipeImage({
 
   return (
     <img
-      src={`/images/recipes/${recipe.id}.png`}
+      src={src}
       alt={recipe.title}
       loading="lazy"
-      onError={() => setFailedId(recipe.id)}
+      onError={() => setFailedSrc(src)}
       className={`bg-slate-900 ${className}`}
     />
   );

@@ -39,6 +39,7 @@ export const RecipeSchema = z.object({
   tags: z.array(z.string()),
   ingredients: z.array(IngredientSchema),
   steps: z.array(RecipeStepSchema),
+  imageUrl: z.string().optional(),
 });
 
 export type Recipe = z.infer<typeof RecipeSchema>;
