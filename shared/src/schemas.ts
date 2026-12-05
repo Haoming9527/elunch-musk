@@ -51,7 +51,6 @@ export const UserSettingsSchema = z.object({
   mealsPerWeek: z.number().int().min(1).max(14).default(3),
   dietaryExclusions: z.array(z.string()).default([]),
   timezone: z.string(),
-  email: z.string().email().optional(),
   pushEnabled: z.boolean().default(false),
 });
 

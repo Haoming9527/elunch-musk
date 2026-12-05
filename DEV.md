@@ -179,3 +179,24 @@ Run the relevant slice checklists below whenever a new vertical slice is impleme
 
 
 
+## Weekly pre-shop reminders
+
+On `/setup`, select a shopping day, time and reminder lead. Download the calendar
+event or enable browser notifications. On iOS use the Home Screen app for push.
+Notification taps and calendar events open `/plan`.
+
+Set a stable VAPID key pair in the server environment (`VAPID_PUBLIC_KEY` and
+`VAPID_PRIVATE_KEY`). Generate a pair with `npx --no-install web-push generate-vapid-keys`.
+Set `VAPID_SUBJECT` to the service's HTTPS contact URL and `CRON_SECRET` to a random secret.
+Local development stores subscriptions in the ignored `.data/nudges.json`.
+Cloud Run uses the configured Firestore database and the `nudge_schedules` collection.
+The runtime service account needs Firestore read/write access.
+
+Deploy the reminder routes and keys before activating the hourly Scheduler HTTP job.
+Use `0 * * * *` in UTC, method POST, the service URL plus `/api/nudges/dispatch`,
+and an `X-Cron-Secret` header containing the same server secret. Configure retries
+within the hour. Keep the VAPID private key and cron secret out of Git.
+
+Run `npm run build -w shared` followed by `npm run nudges:check -w server` for an
+isolated smoke test with a temporary store and simulated push transport.
+

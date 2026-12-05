@@ -5,6 +5,7 @@ import {
 } from "@elunch/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { NudgeSettingsCard } from "../nudges/NudgeSettingsCard";
 import {
   getCookLog,
   getSettings,
@@ -111,7 +112,6 @@ export function SetupPage() {
       mealsPerWeek,
       dietaryExclusions: finalExclusions,
       timezone,
-      ...(existing?.email ? { email: existing.email } : {}),
       pushEnabled: existing?.pushEnabled ?? false,
     };
 
@@ -344,6 +344,7 @@ export function SetupPage() {
           {existing ? "Save & Regenerate Weekly Plan" : "Build My Weekly Plan"}
         </button>
       </form>
+      <NudgeSettingsCard shopDay={shopDay} shopTime={shopTime} timezone={timezone} />
     </div>
   );
 }
