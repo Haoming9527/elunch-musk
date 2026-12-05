@@ -5,5 +5,13 @@ dist/
 .data/
 .env
 .env.local
+.env.*.local
 *.local
 *.tsbuildinfo
+.nitro
+.tanstack
+.wrangler
+.output
+.vinxi
+__unconfig*
+todos.json
