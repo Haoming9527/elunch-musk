@@ -1,6 +1,7 @@
 {
   "name": "@elunch/server",
   "private": true,
+  "packageManager": "npm@12.2.1",
   "type": "module",
   "scripts": {
     "voice:check": "tsx scripts/checkVoice.ts",

@@ -1,6 +1,7 @@
 {
   "name": "elunch-musk",
   "private": true,
+  "packageManager": "npm@12.2.1",
   "type": "module",
   "workspaces": [
     "shared",

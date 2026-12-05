@@ -1,6 +1,7 @@
 {
   "name": "@elunch/client",
   "private": true,
+  "packageManager": "npm@12.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173",
