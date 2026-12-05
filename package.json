@@ -1,36 +1,20 @@
 {
   "name": "elunch-musk",
   "private": true,
-  "packageManager": "npm@12.2.1",
   "type": "module",
-  "imports": {
-    "#/*": "./src/*"
-  },
+  "workspaces": [
+    "shared",
+    "client",
+    "server"
+  ],
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "generate-routes": "vite build",
-    "build": "vite build",
-    "start": "srvx --prod --host 0.0.0.0 --static ../client dist/server/server.js",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@tailwindcss/vite": "^4.1.18",
-    "@tanstack/react-devtools": "0.10.15",
-    "@tanstack/react-router": "1.170.46",
-    "@tanstack/react-router-devtools": "1.167.4",
-    "@tanstack/react-start": "1.170.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "srvx": "^1.0.8",
-    "tailwindcss": "^4.1.18"
+    "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w shared && npm run build -w client && npm run build -w server",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w client && npm run typecheck -w server",
+    "start": "node server/dist/index.js"
   },
   "devDependencies": {
-    "@tanstack/devtools-vite": "0.8.7",
-    "@types/node": "^22.10.2",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "^6.0.1",
-    "typescript": "^6.0.2",
-    "vite": "^8.0.0"
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
   }
 }
