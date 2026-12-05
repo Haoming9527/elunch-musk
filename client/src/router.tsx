@@ -5,6 +5,9 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
+import { PlanPage } from "./features/plan/PlanPage";
+import { SetupPage } from "./features/setup/SetupPage";
+import { getAllRecipes, getPlan, getSettings } from "./store/localStore";
 
 function PlaceholderCard({
   slice,
@@ -34,23 +37,63 @@ function PlaceholderCard({
 }
 
 function HomePage() {
+  const settings = getSettings();
+  const plan = getPlan();
+
+  if (!settings) {
+    return (
+      <div className="space-y-4">
+        <section className="rounded-2xl border border-emerald-500/40 bg-gradient-to-b from-emerald-950/40 to-slate-900/80 p-5 shadow-sm">
+          <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+            Zero-Login • Local-First PWA
+          </span>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-white">
+            Solo lunches, hands-free.
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">
+            Plan ≤25-minute single-serving lunches with per-meal C / F / P macros,
+            a fresh weekly New Dish, and a deduplicated grocery list — no account
+            needed.
+          </p>
+          <Link
+            to="/setup"
+            className="mt-5 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+          >
+            Get Started (&lt;2 min)
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
+  const mealCount = plan?.recipeIds.length ?? settings.mealsPerWeek;
+  const firstRecipeId = plan?.newDishId ?? plan?.recipeIds[0] ?? "starter-1";
+
   return (
     <div className="space-y-4">
-      <PlaceholderCard
-        slice="Slice 0 — Walking Skeleton"
-        title="Solo lunches, hands-free."
-        description="Your installable E-lunch Musk PWA shell is up and running. Explore the route placeholders below as each vertical slice lands."
-      >
-        <div className="grid grid-cols-2 gap-2.5">
-          <Link
-            to="/plan"
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
-          >
-            Weekly Plan
-            <span className="mt-0.5 block text-xs text-slate-400">
-              Slice 1 &amp; 4
-            </span>
-          </Link>
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm">
+        <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+          Your Week Is Ready
+        </span>
+        <h1 className="mt-3 text-xl font-bold tracking-tight text-white">
+          Solo lunches, hands-free.
+        </h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+          You have{" "}
+          <span className="font-semibold text-emerald-300">
+            {mealCount} {mealCount === 1 ? "meal" : "meals"}
+          </span>{" "}
+          lined up this week. Jump straight into your plan or tweak your preferences.
+        </p>
+
+        <Link
+          to="/plan"
+          className="mt-4 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+        >
+          Open Weekly Plan
+        </Link>
+
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
           <Link
             to="/groceries"
             className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
@@ -64,48 +107,24 @@ function HomePage() {
             to="/setup"
             className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
           >
-            Quick Setup
-            <span className="mt-0.5 block text-xs text-slate-400">Slice 1</span>
+            Preferences
+            <span className="mt-0.5 block text-xs text-slate-400">
+              {settings.mealsPerWeek} meals / wk
+            </span>
           </Link>
           <Link
             to="/cook/$recipeId"
-            params={{ recipeId: "starter-1" }}
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
+            params={{ recipeId: firstRecipeId }}
+            className="col-span-2 rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
           >
-            Cook Mode
-            <span className="mt-0.5 block text-xs text-slate-400">Slice 3</span>
+            Jump to Cook Mode
+            <span className="mt-0.5 block text-xs text-slate-400">
+              Hands-free voice preview (Slice 3)
+            </span>
           </Link>
         </div>
-      </PlaceholderCard>
+      </section>
     </div>
-  );
-}
-
-function SetupPage() {
-  return (
-    <PlaceholderCard
-      slice="Coming in Slice 1"
-      title="Zero-Login Setup"
-      description="Configure your weekly shop day and time, meals per week, and dietary exclusions in under two minutes — saved locally in your browser."
-    />
-  );
-}
-
-function PlanPage() {
-  return (
-    <PlaceholderCard
-      slice="Coming in Slice 1 & 4"
-      title="Weekly Lunch Plan"
-      description="View your solo-portion ≤25-minute meals with C / F / P macro pills, keep or swap the highlighted New Dish, or ask for an AI Suggested Recipe."
-    >
-      <Link
-        to="/cook/$recipeId"
-        params={{ recipeId: "starter-1" }}
-        className="inline-flex items-center rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-      >
-        Preview Cook Route
-      </Link>
-    </PlaceholderCard>
   );
 }
 
@@ -121,12 +140,40 @@ function GroceriesPage() {
 
 function CookPage() {
   const { recipeId } = cookRoute.useParams();
+  const recipe = getAllRecipes(getPlan()).find((item) => item.id === recipeId);
+
   return (
     <PlaceholderCard
-      slice="Coming in Slice 3"
-      title="Hands-Free Voice Cooking"
-      description={`Gemini Live voice sous-chef with Screen Wake Lock, timers, and barge-in support for recipe "${recipeId}".`}
+      slice="Coming in Slice 3 — Voice Sous-Chef"
+      title={recipe ? recipe.title : "Hands-Free Voice Cooking"}
+      description={
+        recipe
+          ? `Gemini Live voice sous-chef with Screen Wake Lock, timers, and barge-in support for this ${recipe.activeMinutes}-minute solo dish.`
+          : `Gemini Live voice sous-chef with Screen Wake Lock, timers, and barge-in support for recipe "${recipeId}".`
+      }
     >
+      {recipe ? (
+        <div className="mb-4 space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Per-serving macros</span>
+            <span className="tabular-nums">
+              {recipe.activeMinutes} min • {recipe.steps.length} steps
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5 text-xs font-medium tabular-nums">
+            <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-sky-200">
+              C {Math.round(recipe.macros.carbsGrams)}g
+            </span>
+            <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-amber-200">
+              F {Math.round(recipe.macros.fatsGrams)}g
+            </span>
+            <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-200">
+              P {Math.round(recipe.macros.proteinGrams)}g
+            </span>
+          </div>
+        </div>
+      ) : null}
+
       <Link
         to="/plan"
         className="inline-flex items-center rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500"
