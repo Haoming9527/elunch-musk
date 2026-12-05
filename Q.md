@@ -123,3 +123,75 @@
 - **Planning & Groceries:** User sets weekly shop day/time + meal count; app sends a pre-shop nudge (Web Push + Email/`.ics` fallback) with an interactive grocery checklist to tap off already-owned items.
 - **Metrics & Guardrails:** Reduce daily time & mental effort from ~1 hr/day to **≤30 min/day** (≤5 min weekly planning + ≤25 min cooking); **must not get worse:** food waste and grocery spend.
 - **Architecture:** Local-first (no login, browser storage) for solo dogfooding and the 3-person validation test, backed by a thin server for Gemini Live ephemeral tokens, the 3-question AI recipe generator, and scheduled nudges.
+
+---
+
+# Part 2 — Engineering Implementation Discovery (`IMPL.md`)
+
+**Role:** VP of Engineering  
+**Goal:** Lock down technical stack, deployment/scheduler, Gemini Live audio architecture, nudge infra, and testing bar in **at most 5 questions** before writing a vertical-slice `IMPL.md`.
+
+**Status:** Pending (5 of max 5 engineering questions asked)
+
+### EQ1. Frontend + Backend Stack & Repo Shape
+**Why it matters:** Sets the project scaffolding, PWA tooling, TypeScript sharing between client and thin backend, and developer velocity.
+
+**Options considered:**
+1. **(Recommended)** Next.js (App Router, TypeScript, Tailwind CSS) — single repo with PWA + API routes for ephemeral tokens, AI recipe, and cron nudges
+2. Vite + React (TypeScript, Tailwind) frontend + Hono / Cloudflare Workers thin backend
+3. SvelteKit (TypeScript, Tailwind) — single full-stack app with PWA + server endpoints
+4. Vanilla / Preact lightweight PWA + Node.js/Express thin backend
+
+**Answer:** _Pending_
+
+---
+
+### EQ2. Hosting, Cron Scheduler & Nudge Subscription Storage
+**Why it matters:** User data is local-first (no login), but scheduled Web Push / Email nudges require a lightweight server-side schedule store and cron runner.
+
+**Options considered:**
+1. **(Recommended)** Vercel (Next.js + Vercel Cron) + Upstash Redis / Turso solely for push/email nudge schedules
+2. Cloudflare Pages + Workers + Cron Triggers + Cloudflare KV/D1
+3. Fly.io / Railway single container (Node + SQLite + in-process cron) — zero vendor lock-in
+4. Local dev first + `.ics` calendar file for early slices; defer server-side push/email scheduler to the final slice
+
+**Answer:** _Pending_
+
+---
+
+### EQ3. Gemini Live Audio Connection Strategy
+**Why it matters:** Determines audio latency, mobile browser compatibility, server infrastructure (stateless vs. long-lived WebSockets), and fallback resilience.
+
+**Options considered:**
+1. **(Recommended)** Direct browser-to-Gemini WebSocket using backend-minted ephemeral tokens (`@google/genai`) + Web Audio `AudioWorklet` (16kHz PCM in / 24kHz PCM out)
+2. Server-relayed WebSocket proxy (browser → backend → Gemini Live) — requires long-lived server, slightly higher latency
+3. Managed WebRTC bridge (LiveKit / Pipecat) for extra-resilient mobile network & echo handling (adds third-party dependency)
+4. Direct WebSocket with ephemeral tokens + fallback to browser Web Speech API (STT/TTS) if Gemini Live is unavailable
+
+**Answer:** _Pending_
+
+---
+
+### EQ4. Email Nudge Fallback Provider
+**Why it matters:** iOS Safari Web Push requires installing the PWA to the Home Screen; choosing the email/`.ics` fallback determines whether any external email/DNS setup is needed for v1.
+
+**Options considered:**
+1. **(Recommended)** Resend (simple REST API, free tier) + client-generated `.ics` calendar download
+2. Postmark / SendGrid REST API + client-generated `.ics` calendar download
+3. Client-generated `.ics` calendar download only in v1 (zero email/DNS setup; Web Push for Android & installed iOS PWA)
+4. SMTP via personal Gmail / app password (dogfooding + 3-person test only)
+
+**Answer:** _Pending_
+
+---
+
+### EQ5. Testing & Quality Bar for Vertical Slices
+**Why it matters:** Sets the Definition of Done for every vertical slice in `IMPL.md`.
+
+**Options considered:**
+1. **(Recommended)** Pragmatic MVP bar: Vitest unit tests for core logic (grocery merge, plan rotation, Zod schemas) + manual mobile device checklist for PWA/audio slices
+2. Full-stack E2E bar: Vitest unit tests + Playwright E2E tests (including mocked Gemini Live WebSocket) + CI workflow
+3. Speed-first prototype bar: TypeScript strict mode + Zod runtime validation + manual smoke tests per slice
+4. Contract-driven bar: Zod schemas + API contract tests + live Gemini smoke test script
+
+**Answer:** _Pending_
