@@ -13,8 +13,8 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "E-lunch Musk";
   const options = {
     body: payload.body || "Time to check your weekly lunch plan and groceries.",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    icon: "/icons/elunchmusk.jpeg",
+    badge: "/icons/elunchmusk.jpeg",
     data: { url: payload.url || "/groceries" },
   };
   event.waitUntil(self.registration.showNotification(title, options));

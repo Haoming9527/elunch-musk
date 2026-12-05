@@ -58,9 +58,11 @@ export function AppShell() {
           to="/"
           className="flex items-center gap-2 text-base font-semibold tracking-tight text-white"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-xs font-bold text-slate-950">
-            EL
-          </span>
+          <img
+            src="/icons/elunchmusk.jpeg"
+            alt="E-lunch Musk"
+            className="h-7 w-7 rounded-lg object-cover"
+          />
           <span>E-lunch Musk</span>
         </Link>
         <ApiHealthBadge />
