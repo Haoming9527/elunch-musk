@@ -1,6 +1,79 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { fetchHealth } from "../lib/api";
+
+type ThemeMode = "dark" | "light";
+const THEME_STORAGE_KEY = "elunch_v1_theme";
+
+function readInitialTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "dark";
+}
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", theme === "light" ? "#e3f0ff" : "#040917");
+    }
+  }, [theme]);
+
+  const isLight = theme === "light";
+
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(isLight ? "dark" : "light")}
+      aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
+      title={isLight ? "Switch to dark navy mode" : "Switch to pastel light mode"}
+      className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/60"
+    >
+      {isLight ? (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="h-3.5 w-3.5 text-amber-300"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      ) : (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="h-3.5 w-3.5 text-sky-300"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      )}
+      <span>{isLight ? "Light" : "Dark"}</span>
+    </button>
+  );
+}
 
 function ApiHealthBadge() {
   const { data, isPending, isError, refetch } = useQuery({
@@ -14,7 +87,7 @@ function ApiHealthBadge() {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300">
         <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
-        API Checking
+        API
       </span>
     );
   }
@@ -28,7 +101,7 @@ function ApiHealthBadge() {
         title="Tap to retry API health check"
       >
         <span className="h-2 w-2 rounded-full bg-rose-400" />
-        API Offline
+        Offline
       </button>
     );
   }
@@ -39,7 +112,7 @@ function ApiHealthBadge() {
       title={`Healthy at ${data.ts}`}
     >
       <span className="h-2 w-2 rounded-full bg-emerald-400" />
-      API Online
+      Online
     </span>
   );
 }
@@ -53,7 +126,7 @@ const navTabs = [
 export function AppShell() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-800/80 bg-slate-950/90 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/90 px-4 py-3 backdrop-blur">
         <Link
           to="/"
           className="flex items-center gap-2 text-base font-semibold tracking-tight text-white"
@@ -65,7 +138,10 @@ export function AppShell() {
           />
           <span>E-lunch Musk</span>
         </Link>
-        <ApiHealthBadge />
+        <div className="flex items-center gap-1.5">
+          <ThemeToggle />
+          <ApiHealthBadge />
+        </div>
       </header>
 
       <main className="flex-1 px-4 pb-24 pt-5">

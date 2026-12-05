@@ -1,0 +1,136 @@
+# Developer Guide: E-lunch Musk
+
+Living guide for running, building, deploying, and manually testing E-lunch Musk. Expand the **Manual Testing** section as each vertical slice from [IMPL.md](./IMPL.md) is implemented.
+
+---
+
+## How to Run the App
+
+### Prerequisites
+- Node.js 22+ and npm (workspaces: `shared`, `client`, `server`)
+- Run `npm install` at the repository root after pulling new dependencies
+
+### Option A: Local Development (Vite HMR + Express API)
+> **Port note:** The Vite dev server (`client/vite.config.ts`) proxies `/api` requests (including WebSockets) to `http://localhost:8080`. Ensure port `8080` is free (`lsof -i :8080`) before starting.
+
+```bash
+npm run dev
+```
+
+- **Frontend (Vite PWA):** `http://localhost:5173`
+- **Backend (Express API):** `http://localhost:8080`
+
+### Option B: Local Production Mode (Single Express Server)
+Builds `shared`, `client`, and `server`, then serves both the static PWA bundle (`client/dist`) and `/api/*` from a single Express process (matching Cloud Run):
+
+```bash
+npm run build
+PORT=8090 npm start
+```
+
+- Open `http://localhost:8090`
+
+### Option C: Docker & Google Cloud Run
+
+1. **Run locally in Docker** (requires Docker / OrbStack running):
+   ```bash
+   docker build -t elunch-musk:local .
+   docker run --rm -p 8090:8080 elunch-musk:local
+   ```
+   Open `http://localhost:8090`.
+
+2. **Deploy to Google Cloud Run** using `deploy.sh`:
+   ```bash
+   GCP_PROJECT=<your-gcp-project-id> ./deploy.sh
+   ```
+   Optional overrides: `REGION=asia-southeast1` (default).
+
+### Useful Verification Commands
+```bash
+npm run typecheck   # Strict tsc --noEmit across shared, client, server
+npm run build       # Full build: shared -> client -> server
+```
+
+### Data Scripts: Singapore Grocery & Nutrition Catalog (Exa)
+A pre-fetched snapshot of 56 meal-prep ingredients (FairPrice, Shopee SG, Lazada SG, RedMart SGD prices + normalized `pricePer100gSgd`) lives in `output/meal-prep-foods.json`.
+
+To refresh or enrich the catalog using `scripts/fetch-meal-prep-foods.mjs`:
+1. Copy `.env.example` to `.env` and set `EXA_API_KEY=<your-exa-api-key>`.
+2. Run the fetcher:
+   ```bash
+   # Preview ingredient queue without calling Exa
+   node scripts/fetch-meal-prep-foods.mjs --dry-run
+
+   # Fetch vendor listings & SGD prices (supports --category, --limit, --vendors)
+   node scripts/fetch-meal-prep-foods.mjs --category proteins --limit 3
+
+   # Enrich existing output/meal-prep-foods.json with per-100g macros
+   node scripts/fetch-meal-prep-foods.mjs --macros-only
+
+   # Recompute normalized pricePer100gSgd offline (no API key needed)
+   node scripts/fetch-meal-prep-foods.mjs --normalize-only
+   ```
+
+---
+
+## Manual Testing
+
+Run the relevant slice checklists below whenever a new vertical slice is implemented or before merging a slice branch.
+
+### Slice 0: Walking Skeleton & Cloud Run Pipeline
+
+#### 1. Local Dev & Live API Health (`npm run dev`)
+- [ ] Open `http://localhost:5173` in Chrome/Safari.
+  - **Expected:** E-lunch Musk mobile-first shell renders with header, bottom nav (`Plan`, `Groceries`, `Setup`), and a live **API Health** badge showing healthy (fetched from `GET /api/health` via Vite proxy).
+- [ ] Verify in DevTools Network tab that `GET /api/health` returns HTTP `200` with JSON `{ "ok": true, "ts": "<ISO timestamp>" }`.
+- [ ] Navigate through all shell routes via bottom nav and direct URLs:
+  - `/`
+  - `/setup`
+  - `/plan`
+  - `/groceries`
+  - `/cook/test-recipe`
+  - **Expected:** Each route renders cleanly with zero console errors.
+
+#### 2. Production Single-Server & SPA Fallback (`npm run build && PORT=8090 npm start`)
+- [ ] Open `http://localhost:8090` — app renders identically to dev and the API Health badge turns healthy.
+- [ ] Hard-refresh directly on `http://localhost:8090/plan` and `http://localhost:8090/cook/demo`.
+  - **Expected:** Returns `200` HTML (SPA fallback works; no Express `Cannot GET` 404).
+- [ ] Visit `http://localhost:8090/api/does-not-exist`.
+  - **Expected:** Returns HTTP `404` JSON `{ "error": "Not found" }` (does *not* fall back to `index.html`).
+
+#### 3. PWA Manifest & Service Worker (Chrome DevTools → **Application** tab)
+- [ ] **Manifest:** Confirm `/manifest.json` loads with name `"E-lunch Musk"`, `display: "standalone"`, and valid icon assets (note: Chrome/Android installability checks expect `192x192` and `512x512` PNG/WebP icons if strict installability is tested).
+- [ ] **Service Workers:** Confirm `/sw.js` registers and reaches **activated and is running**.
+- [ ] **Mobile Viewport Check:** Toggle Device Toolbar (e.g., iPhone 14 / Pixel 7) and verify layout fits cleanly with no horizontal overflow.
+
+#### 4. Container & Cloud Run Smoke Test
+- [ ] Run `docker build` + `docker run --rm -p 8090:8080 elunch-musk:local` and repeat section **2** against `http://localhost:8090`.
+- [ ] Run `./deploy.sh`, open the returned Cloud Run `https://*.run.app` URL on a physical mobile phone, verify `/api/health` returns `200`, and confirm the PWA **Add to Home Screen / Install** prompt works.
+
+---
+
+### Slice 1A: Zero-Login Setup, 10 Starter Recipes & Weekly Plan
+
+#### 1. Fresh-Session Setup (<2 Minutes, Zero Login)
+- [ ] Open `http://localhost:5173` in a fresh Incognito/Private window (or clear `localStorage` keys `elunch_v1_*`).
+- [ ] Navigate to `/setup` (via Home CTA or bottom nav).
+- [ ] Confirm **Meals per week** defaults to `3` (and can be adjusted via stepper or `2 / 3 / 5 / 7` presets).
+- [ ] Pick a shop day, shop time, meals per week (`N`), and optionally toggle 1–2 dietary exclusions, then submit.
+  - **Expected:** Completes in <2 minutes with no login prompt, prepopulates Week 1 with `N` randomly chosen dishes saved in `localStorage`, and lands on `/plan`.
+
+#### 2. Weekly Plan, Macro Chart & Swap Carousels (`/plan`)
+- [ ] Confirm `/plan` displays `N` dish cards with overhead dish photos, active time (`≤25m`), and icon-enhanced `C / F / P` macro pills.
+- [ ] Confirm the **Cooked Macros** section renders the SVG donut chart + proportion bar with `Today` / `Week` / `Planned` toggle.
+- [ ] On the highlighted **New Dish** card, swipe or click `‹` / `›` through the carousel options and click **"Pick This Dish"** on a different option.
+  - **Expected:** The New Dish swaps immediately with no duplicates; clicking **"Keep"** marks it kept.
+- [ ] On any other dish card in the week, click **"Swap"** to open its horizontal photo carousel and tap a replacement dish.
+  - **Expected:** That dish slot swaps cleanly with no duplicates.
+- [ ] Reload the page (`Cmd+R` / `F5`).
+  - **Expected:** The exact weekly plan (including all swapped/kept dishes) persists from `localStorage`.
+
+#### 3. Dietary Exclusions & Cook Route Link
+- [ ] Return to `/setup`, verify your saved preferences are pre-populated, toggle `Vegetarian`, and save.
+  - **Expected:** `/plan` regenerates with only vegetarian-compatible dishes (no chicken/seafood/meat).
+- [ ] Tap any dish's **"Start Cooking"** / card link.
+  - **Expected:** Navigates to `/cook/<recipeId>` displaying that recipe's actual title and macros.
+
