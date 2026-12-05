@@ -252,7 +252,26 @@ To protect the **≤25 min cooking target** and **food waste / grocery spend gua
 
 ---
 
-## 10. Open Implementation Decisions (~10% Remaining)
+## 10. Post-MVP Roadmap (v1.1 — Tactile 3D Kitchen & Visual Polish)
+
+Collected after the v1.0 MVP validation gate (Merge Point 2) to elevate visual craft and spatial intuition without delaying the core v1.0 validation loop:
+
+### Post-MVP-1: Groceries 3D Mode (Interactive Open Fridge & Pantry)
+- **Dual-mode tab bar on `/groceries`:** Switch seamlessly between **List Mode** (current Fridge/Pantry rows) and **3D Mode** backed by the exact same `elunch_v1_groceries` state.
+- **Spatial Fridge & Pantry:** Displays an interactive 3D open-door fridge and open-door pantry cupboard stocked with all ingredients needed for the weekly plan.
+- **Direct Manipulation (Have ↔ Buy):**
+  - Clicking/tapping any 3D ingredient toggles it between **Have** (solid, full-color on the shelf) and **Don't have / Buy** (grayed-out, translucent ghost silhouette).
+  - Hovering (or long-press/focus on touch) displays a floating **label** with the ingredient's name and quantity.
+  - Every toggle updates the **Shopping List notepad** below in real time, identical to List Mode.
+
+### Post-MVP-2: Explodable 3D Dishes (Assembled ↔ Disassembled Layers)
+- **Interactive Dish Anatomy:** On `/plan` (dish card / carousel detail) and `/cook/$recipeId` (pre-cook glance), users can switch a dish into an **interactive 3D view** with an **Assemble / Explode** toggle or scrub slider.
+- **Layered Breakdown:** Exploding a dish separates it vertically into its culinary layers (e.g., base grain/noodles → protein → vegetables → aromatics & sauce), with callout labels showing each layer's ingredient quantity and macro role (`C / F / P`).
+- **Additional 3D Touchpoints:** Explore additional spatial moments (documented in [UI-IDEAS.md](./UI-IDEAS.md)), such as a 3D animated macro vessel/bento breakdown and an ambient 3D cooking presence orb/skillet visualizer during Gemini Live voice sessions.
+
+---
+
+## 11. Open Implementation Decisions (~10% Remaining)
 
 These do not block starting the build and can be decided during implementation:
 1. **Exact 10 starter recipes:** Finalize the initial 10 dishes (cuisine mix, overlapping ingredient matrix, and verified per-serving macros).

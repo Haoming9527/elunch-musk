@@ -21,6 +21,7 @@ import {
   getSettings,
   savePlan,
 } from "../../store/localStore";
+import { AiRecipeModal } from "./AiRecipeModal";
 
 function NewDishCarouselCard({
   candidates,
@@ -210,6 +211,7 @@ export function PlanPage() {
   });
 
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   if (!settings || !plan) {
     return (
@@ -353,26 +355,76 @@ export function PlanPage() {
     setCarouselIndex(0);
   };
 
+  const handleAddAiRecipe = (recipe: Recipe) => {
+    const nextCustomRecipes = [
+      ...plan.customRecipes.filter((item) => item.id !== recipe.id),
+      recipe,
+    ];
+    const nextRecipeIds = plan.recipeIds.includes(recipe.id)
+      ? plan.recipeIds
+      : [...plan.recipeIds, recipe.id];
+    const updated = savePlan({
+      ...plan,
+      customRecipes: nextCustomRecipes,
+      recipeIds: nextRecipeIds,
+    });
+    setPlan(updated);
+  };
+
+  const handleReplaceWithAiRecipe = (
+    targetRecipeId: string,
+    recipe: Recipe,
+  ) => {
+    const nextCustomRecipes = [
+      ...plan.customRecipes.filter((item) => item.id !== recipe.id),
+      recipe,
+    ];
+    const nextRecipeIds = plan.recipeIds.map((id) =>
+      id === targetRecipeId ? recipe.id : id,
+    );
+    const replacedNewDish = plan.newDishId === targetRecipeId;
+    const updated = savePlan({
+      ...plan,
+      customRecipes: nextCustomRecipes,
+      recipeIds: nextRecipeIds,
+      newDishId: replacedNewDish ? recipe.id : plan.newDishId,
+      newDishKept: replacedNewDish ? false : plan.newDishKept,
+    });
+    setPlan(updated);
+    if (replacedNewDish) {
+      setCarouselIndex(0);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Header */}
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-100">
+      <header className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h1 className="truncate text-2xl font-bold tracking-tight text-slate-100">
             Weekly Plan
           </h1>
-          <span className="text-xs font-medium text-slate-400 tabular-nums">
+          <span className="shrink-0 text-xs font-medium text-slate-400 tabular-nums">
             {plannedRecipes.length}{" "}
             {plannedRecipes.length === 1 ? "dish" : "dishes"}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={handleRegenerateWeek}
-          className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/60 hover:text-slate-100"
-        >
-          Shuffle Week
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsAiModalOpen(true)}
+            className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-2 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400 hover:bg-emerald-500/25"
+          >
+            ✨ AI Recipe
+          </button>
+          <button
+            type="button"
+            onClick={handleRegenerateWeek}
+            className="rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/60 hover:text-slate-100"
+          >
+            Shuffle Week
+          </button>
+        </div>
       </header>
 
       {/* Cooked & Planned Macro Visual Chart */}
@@ -488,6 +540,16 @@ export function PlanPage() {
           </div>
         )}
       </section>
+
+      <AiRecipeModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        dietaryExclusions={settings.dietaryExclusions}
+        existingTitles={allRecipes.map((recipe) => recipe.title)}
+        plannedRecipes={plannedRecipes}
+        onAddRecipe={handleAddAiRecipe}
+        onReplaceRecipe={handleReplaceWithAiRecipe}
+      />
     </div>
   );
 }

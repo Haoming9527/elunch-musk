@@ -165,6 +165,8 @@ flowchart LR
 
     A3 --> MP2(("Merge Point 2\nv1.0 MVP Complete"))
     B3 --> MP2
+
+    MP2 --> S4["Post-MVP (v1.1)\nSlice 4: 3D Fridge/Pantry & Explodable Dishes"]
 ```
 
 ### Exclusive File Ownership Matrix (Zero-Conflict Rules)
@@ -339,6 +341,36 @@ flowchart LR
 
 ---
 
+## Phase 3 — Post-MVP Slice (After Merge Point 2)
+
+### Slice 4 (Post-MVP): Interactive 3D Kitchen (Fridge/Pantry) & Explodable 3D Dishes
+**Goal:** Elevate the app's skeuomorphic, tactile identity with spatial 3D views for kitchen inventory checking and layered dish inspection—sharing 100% of the existing state and shopping list logic (PRD Section 10; design exploration in [UI-IDEAS.md](./UI-IDEAS.md)).
+
+**Scope:**
+- **3D Rendering Stack:** Lightweight Three.js (`three` + `@react-three/fiber` + `@react-three/drei`, lazy-loaded via `React.lazy` so initial PWA bundle stays fast and List Mode incurs zero 3D overhead).
+- **Groceries 3D Mode (`client/src/features/groceries/Kitchen3DView.tsx`):**
+  - Add a **List Mode | 3D Mode** segmented tab toggle at the top of the Kitchen Check section in `GroceriesPage.tsx`.
+  - Render an open-door **3D Fridge** (top/cold zones: Produce, Protein, Dairy) and an open-door **3D Pantry Cupboard** (dry shelves: Pantry items) with stylized, low-poly procedural/GLB ingredient meshes placed cleanly on shelves.
+  - **Click-to-Toggle (`Have` ↔ `Buy`):**
+    - Clicking any 3D item calls the exact same `handleToggleOwned(item.key)` handler as List Mode.
+    - Items marked **Don't have / Buy** render **grayed out and translucent** (`opacity: 0.35`, desaturated material) to visually signal missing stock; items marked **Have** render solid and full-color.
+  - **Hover Label:** Pointer hover (and tap-highlight on touch) displays a crisp floating HTML overlay (`<Html>`) with the ingredient's name, quantity, and current Have/Buy state.
+  - **Live Sync:** Toggling items in 3D Mode immediately updates the **Shopping List notepad** and spend estimate below.
+- **Explodable 3D Dishes (`client/src/features/plan/ExplodableDish3D.tsx`):**
+  - Add a **"3D Layers"** toggle on dish cards (`/plan` carousel and `/cook/$recipeId` pre-cook glance).
+  - Model each starter recipe as 3–5 ordered culinary layers (Base → Protein → Greens → Sauce/Garnish) with an **Assembled ↔ Exploded** toggle/slider that smoothly interpolates vertical `Y` offsets.
+  - In exploded state, render clean leader lines / floating labels showing each layer's ingredients and macro contribution (`C / F / P`).
+- **Performance & Fallback Guardrails:**
+  - Lazy-load the 3D chunk only when the user taps **3D Mode** or **3D Layers**.
+  - Graceful fallback to List Mode / 2D photo if WebGL is unavailable or `prefers-reduced-motion` is enabled.
+
+**Smoke Test (Slice 4 — Post-MVP):**
+1. On `/groceries`, switch from **List Mode** to **3D Mode** → open Fridge & Pantry render smoothly; hover an item to confirm floating name label; click an item to confirm it turns grayed-out & translucent and immediately appears/updates in the Shopping List notepad below.
+2. Switch back to **List Mode** → confirm the exact same Have/Buy state is preserved.
+3. On `/plan`, open a dish's **3D Layers** view and toggle **Explode ↔ Assemble** → confirm ingredient layers smoothly separate with readable labels and collapse cleanly back into the plated dish.
+
+---
+
 ## 5. API & WebSocket Protocol Summary
 
 | Endpoint / Channel | Method | Request | Response |
@@ -389,3 +421,4 @@ gcloud run deploy elunch-musk \
 | **Stream A (P2)** | **Slice 3A** | "AI Suggested Recipe" asks ≤3 questions, returns valid ≤25-min recipe with `C/F/P` macros, merges into `/groceries`, cooks via Slice 1B | ☐ |
 | **Stream B (P2)** | **Slice 3B** | `.ics` imports cleanly; manual `/api/nudges/dispatch` delivers Resend email + Web Push deep-linking to `/plan` | ☐ |
 | **🔀 Gate 2** | **Merge Point 2** | Both routers mounted, `<NudgeSettingsCard />` live in `/setup`, Cloud Run + Cloud Scheduler active (v1.0 MVP ready for dogfooding) | ☐ |
+| **Post-MVP** | **Slice 4** | `/groceries` List ↔ 3D Mode toggle syncs Have/Buy (translucent/grayed + hover labels) with Shopping List; `/plan` 3D dish Explode ↔ Assemble works smoothly | ☐ |
