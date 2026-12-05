@@ -31,7 +31,10 @@ export class LiveAudio {
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     const ws = this.socket = new WebSocket(url);
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => ws.send(JSON.stringify({type:"start",recipe}));
+    ws.onopen = () => {
+      const { imageUrl: _omitImage, ...recipeForLive } = recipe;
+      ws.send(JSON.stringify({ type: "start", recipe: recipeForLive }));
+    };
     worklet.port.onmessage = ({data}) => {
       if (this.ready && !this.muted && ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 65536) ws.send(data);
     };
