@@ -51,6 +51,26 @@ npm run typecheck   # Strict tsc --noEmit across shared, client, server
 npm run build       # Full build: shared -> client -> server
 ```
 
+### Data Scripts: Singapore Grocery & Nutrition Catalog (Exa)
+A pre-fetched snapshot of 56 meal-prep ingredients (FairPrice, Shopee SG, Lazada SG, RedMart SGD prices + normalized `pricePer100gSgd`) lives in `output/meal-prep-foods.json`.
+
+To refresh or enrich the catalog using `scripts/fetch-meal-prep-foods.mjs`:
+1. Copy `.env.example` to `.env` and set `EXA_API_KEY=<your-exa-api-key>`.
+2. Run the fetcher:
+   ```bash
+   # Preview ingredient queue without calling Exa
+   node scripts/fetch-meal-prep-foods.mjs --dry-run
+
+   # Fetch vendor listings & SGD prices (supports --category, --limit, --vendors)
+   node scripts/fetch-meal-prep-foods.mjs --category proteins --limit 3
+
+   # Enrich existing output/meal-prep-foods.json with per-100g macros
+   node scripts/fetch-meal-prep-foods.mjs --macros-only
+
+   # Recompute normalized pricePer100gSgd offline (no API key needed)
+   node scripts/fetch-meal-prep-foods.mjs --normalize-only
+   ```
+
 ---
 
 ## Manual Testing
