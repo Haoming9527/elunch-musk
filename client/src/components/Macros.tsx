@@ -210,7 +210,7 @@ export function CookedMacroChart({
   return (
     <section
       aria-label="Cooked macro summary"
-      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5"
+      className="card-surface rounded-2xl border border-slate-800 bg-slate-900 p-3.5"
     >
       {/* Top Row: Title + Compact Pill Toggle */}
       <div className="flex items-center justify-between gap-2">
@@ -267,7 +267,8 @@ export function CookedMacroChart({
                 cy="50"
                 r={radius}
                 fill="none"
-                stroke="#334155"
+                stroke="currentColor"
+                className="text-slate-700"
                 strokeWidth="9"
                 strokeDasharray="5 5"
               />
@@ -278,7 +279,8 @@ export function CookedMacroChart({
                   cy="50"
                   r={radius}
                   fill="none"
-                  stroke="#1e293b"
+                  stroke="currentColor"
+                  className="text-slate-800"
                   strokeWidth="10"
                 />
                 {carbsLen > 0 ? (
@@ -321,7 +323,7 @@ export function CookedMacroChart({
             )}
           </svg>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="text-base font-bold leading-none text-white tabular-nums">
+            <span className="text-base font-bold leading-none text-slate-100 tabular-nums">
               {kcal}
             </span>
             <span className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-400">

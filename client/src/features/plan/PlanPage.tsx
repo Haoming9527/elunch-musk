@@ -62,7 +62,7 @@ function NewDishCarouselCard({
   return (
     <section
       aria-label="Dish carousel"
-      className="overflow-hidden rounded-2xl border border-emerald-500/50 bg-gradient-to-b from-emerald-950/50 to-slate-900/90 shadow-sm"
+      className="card-surface overflow-hidden rounded-2xl border border-emerald-500/40 bg-slate-900"
     >
       {/* Swipeable / Clickable Photo Carousel */}
       <div
@@ -84,11 +84,11 @@ function NewDishCarouselCard({
           recipe={activeRecipe}
           className="h-48 w-full object-cover transition-opacity duration-200"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/15 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
         {/* Top badges */}
         <div className="pointer-events-none absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-slate-950/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/65 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
             {isViewingCurrent
               ? isKept
                 ? "New Dish • Kept ✓"
@@ -97,7 +97,7 @@ function NewDishCarouselCard({
                 ? "In This Week"
                 : "Option"}
           </span>
-          <span className="rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-0.5 text-xs font-semibold text-slate-100 tabular-nums backdrop-blur-sm">
+          <span className="rounded-full border border-white/20 bg-black/65 px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums backdrop-blur-sm">
             {activeRecipe.activeMinutes}m
           </span>
         </div>
@@ -109,7 +109,7 @@ function NewDishCarouselCard({
               type="button"
               aria-label="Previous dish option"
               onClick={() => step(-1)}
-              className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700/80 bg-slate-950/80 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-slate-900"
+              className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-black/80"
             >
               ‹
             </button>
@@ -117,7 +117,7 @@ function NewDishCarouselCard({
               type="button"
               aria-label="Next dish option"
               onClick={() => step(1)}
-              className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700/80 bg-slate-950/80 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-slate-900"
+              className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-lg font-bold text-white backdrop-blur-sm transition hover:border-emerald-400 hover:bg-black/80"
             >
               ›
             </button>
@@ -147,7 +147,7 @@ function NewDishCarouselCard({
       {/* Active Slide Info & Actions */}
       <div className="p-3.5">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="text-lg font-bold tracking-tight text-white">
+          <h2 className="text-lg font-bold tracking-tight text-slate-100">
             {activeRecipe.title}
           </h2>
           {canBrowse ? (
@@ -178,7 +178,7 @@ function NewDishCarouselCard({
             <Link
               to="/cook/$recipeId"
               params={{ recipeId: currentDish.id }}
-              className="flex items-center justify-center rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+              className="flex items-center justify-center rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-400"
             >
               Cook →
             </Link>
@@ -187,7 +187,7 @@ function NewDishCarouselCard({
           <button
             type="button"
             onClick={() => onPick(activeRecipe.id)}
-            className="mt-3.5 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+            className="mt-3.5 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-400"
           >
             {isInMoreThisWeek ? "Move to New Dish" : "Pick This Dish"}
           </button>
@@ -217,7 +217,7 @@ export function PlanPage() {
         <span className="inline-block rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
           Zero-Login Setup
         </span>
-        <h1 className="mt-3 text-xl font-bold tracking-tight text-white">
+        <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-100">
           Build your weekly lunch plan
         </h1>
         <p className="mt-1.5 text-sm text-slate-300">
@@ -225,7 +225,7 @@ export function PlanPage() {
         </p>
         <Link
           to="/setup"
-          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-400"
         >
           Get Started (&lt;2 min)
         </Link>
@@ -358,7 +358,7 @@ export function PlanPage() {
       {/* Header */}
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-baseline gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-100">
             Weekly Plan
           </h1>
           <span className="text-xs font-medium text-slate-400 tabular-nums">
@@ -369,7 +369,7 @@ export function PlanPage() {
         <button
           type="button"
           onClick={handleRegenerateWeek}
-          className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/60 hover:text-white"
+          className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/60 hover:text-slate-100"
         >
           Shuffle Week
         </button>
@@ -423,7 +423,7 @@ export function PlanPage() {
             </p>
             <Link
               to="/setup"
-              className="mt-3 inline-flex items-center rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+              className="mt-3 inline-flex items-center rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-400"
             >
               Adjust Exclusions
             </Link>
@@ -438,7 +438,7 @@ export function PlanPage() {
               return (
                 <article
                   key={recipe.id}
-                  className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3 transition hover:border-slate-700"
+                  className="card-surface flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-3 transition hover:border-slate-700"
                 >
                   <RecipeImage
                     recipe={recipe}
@@ -447,7 +447,7 @@ export function PlanPage() {
 
                   <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-0.5">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-white">
+                      <h3 className="font-display line-clamp-2 text-[15px] font-semibold leading-snug text-slate-100">
                         {recipe.title}
                       </h3>
                       <span className="shrink-0 rounded-full border border-slate-700 bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-slate-300 tabular-nums">
@@ -467,7 +467,7 @@ export function PlanPage() {
                                 ? `Swap with ${activeCarouselRecipe.title}`
                                 : "Swap with carousel selection"
                             }
-                            className="rounded-lg border border-slate-700 bg-slate-950/70 px-2 py-1 text-xs font-semibold text-slate-300 transition hover:border-emerald-400 hover:text-white"
+                            className="rounded-lg border border-slate-700 bg-slate-950/70 px-2 py-1 text-xs font-semibold text-slate-300 transition hover:border-emerald-400 hover:text-slate-100"
                           >
                             Swap
                           </button>

@@ -257,3 +257,22 @@ To protect the **≤25 min cooking target** and **food waste / grocery spend gua
 These do not block starting the build and can be decided during implementation:
 1. **Exact 10 starter recipes:** Finalize the initial 10 dishes (cuisine mix, overlapping ingredient matrix, and verified per-serving macros).
 2. **Gemini Live voice persona:** Pick the default voice preset and tone (concise, calm sous-chef vs. upbeat) during Phase 1 dogfooding.
+
+---
+
+## 11. Future Vertical Slice: UI Polish (Idea Queue)
+
+> **Status:** Idea Stage (Queued for post-MVP / future vertical slice — does not block core v1.0 slices).  
+> **Intent:** Capture high-delight UI and experiential ideas as they emerge so they can be prioritized and built cleanly as a dedicated **UI Polish** slice.
+
+### Idea 1: Groceries Page — Dual-Mode Kitchen View (`List Mode` & `3D Mode`)
+- **Two Tabs on `/groceries`:**
+  1. **`List Mode`:** The existing Fridge & Pantry checklist with `Have` / `Buy` toggle switches and the bottom notepad Shopping List.
+  2. **`3D Mode`:** An interactive three-dimensional visual scene for both the **Fridge** and the **Pantry**, populated with the ingredients needed for the current week's plan:
+     - **3D Fridge:** Shows a 3D refrigerator with shelves/drawers containing the planned fridge ingredients (`Produce`, `Protein`, `Dairy`).
+     - **3D Pantry:** Equivalent interactive 3D pantry shelf/cabinet containing the planned pantry staples (`Pantry`).
+     - **Tap-to-Toggle Stock State:** Clicking or tapping any 3D item toggles it between:
+       - **Visible (solid)** → item is present in your fridge/pantry (**Have**).
+       - **Translucent (ghosted)** → item is missing and automatically added to the **Shopping List** (**Buy**).
+     - **Shared State:** Toggling items in `3D Mode` stays 100% synced with `List Mode` and the bottom Shopping List via `elunch_v1_groceries` in `localStorage`.
+

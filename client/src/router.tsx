@@ -1,43 +1,26 @@
+import type { Recipe } from "@elunch/shared";
 import {
   Link,
   createRootRoute,
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { CookSession } from "./features/cook/CookSession";
-import { sampleRecipe } from "./features/cook/sampleRecipe";
 import { AppShell } from "./components/AppShell";
 import { MacroPills, RecipeImage } from "./components/Macros";
+import { CookSession } from "./features/cook/CookSession";
+import { sampleRecipe } from "./features/cook/sampleRecipe";
+import { GroceriesPage } from "./features/groceries/GroceriesPage";
 import { PlanPage } from "./features/plan/PlanPage";
 import { SetupPage } from "./features/setup/SetupPage";
-import { getAllRecipes, getPlan, getSettings } from "./store/localStore";
-
-function PlaceholderCard({
-  slice,
-  title,
-  description,
-  children,
-}: {
-  slice: string;
-  title: string;
-  description: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm">
-      <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
-        {slice}
-      </span>
-      <h1 className="mt-3 text-xl font-bold tracking-tight text-white">
-        {title}
-      </h1>
-      <p className="mt-2 text-sm leading-relaxed text-slate-300">
-        {description}
-      </p>
-      {children ? <div className="mt-4">{children}</div> : null}
-    </section>
-  );
-}
+import {
+  getAllRecipes,
+  getCookLog,
+  getGroceriesState,
+  getPlan,
+  getSettings,
+  saveCookLog,
+  saveGroceriesState,
+} from "./store/localStore";
 
 function HomePage() {
   const settings = getSettings();
@@ -48,11 +31,11 @@ function HomePage() {
     const previewDishes = allRecipes.slice(0, 3);
     return (
       <div className="space-y-4">
-        <section className="rounded-2xl border border-emerald-500/40 bg-gradient-to-b from-emerald-950/40 to-slate-900/80 p-5 shadow-sm">
-          <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+        <section className="card-surface rounded-2xl border border-emerald-500/35 bg-slate-900 p-5">
+          <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
             Zero-Login • Local-First
           </span>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-white">
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-100">
             Solo lunches, hands-free.
           </h1>
           <p className="mt-1.5 text-sm text-slate-300">
@@ -73,7 +56,7 @@ function HomePage() {
 
           <Link
             to="/setup"
-            className="mt-4 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+            className="mt-4 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-400"
           >
             Get Started (&lt;2 min)
           </Link>
@@ -93,11 +76,11 @@ function HomePage() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm">
+      <section className="card-surface rounded-2xl border border-slate-800 bg-slate-900 p-5">
         <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
           Week Ready
         </span>
-        <h1 className="mt-3 text-xl font-bold tracking-tight text-white">
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-100">
           Solo lunches, hands-free.
         </h1>
         <p className="mt-1 text-sm text-slate-300">
@@ -120,7 +103,7 @@ function HomePage() {
                   recipe={dish}
                   className="aspect-square w-full rounded-xl object-cover transition group-hover:scale-105"
                 />
-                <span className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 tabular-nums backdrop-blur-sm">
+                <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums backdrop-blur-sm">
                   {dish.activeMinutes}m
                 </span>
               </Link>
@@ -130,7 +113,7 @@ function HomePage() {
 
         <Link
           to="/plan"
-          className="mt-4 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+          className="mt-4 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-400"
         >
           Open Weekly Plan
         </Link>
@@ -138,29 +121,29 @@ function HomePage() {
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <Link
             to="/groceries"
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
+            className="rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-3 text-sm font-semibold text-slate-100 transition hover:border-emerald-500/60"
           >
             Groceries
-            <span className="mt-0.5 block text-xs text-slate-400">
-              Slice 2 &amp; 5
+            <span className="mt-0.5 block text-xs font-normal text-slate-400">
+              Fridge &amp; Pantry check
             </span>
           </Link>
           <Link
             to="/setup"
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
+            className="rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-3 text-sm font-semibold text-slate-100 transition hover:border-emerald-500/60"
           >
             Preferences
-            <span className="mt-0.5 block text-xs text-slate-400">
+            <span className="mt-0.5 block text-xs font-normal text-slate-400">
               {settings.mealsPerWeek} meals / wk
             </span>
           </Link>
           <Link
             to="/cook/$recipeId"
             params={{ recipeId: firstRecipeId }}
-            className="col-span-2 rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
+            className="col-span-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-3 text-sm font-semibold text-slate-100 transition hover:border-emerald-500/60"
           >
             Jump to Cook Mode
-            <span className="mt-0.5 block text-xs text-slate-400">
+            <span className="mt-0.5 block text-xs font-normal text-slate-400">
               Hands-free voice cooking
             </span>
           </Link>
@@ -170,38 +153,96 @@ function HomePage() {
   );
 }
 
-function GroceriesPage() {
-  return (
-    <PlaceholderCard
-      slice="Coming in Slice 2 & 5"
-      title="Deduplicated Groceries"
-      description="Merged weekly ingredients grouped by aisle with Already Have / In Cart toggles, plus pre-shop calendar, email, and Web Push nudges."
-    />
-  );
-}
-
 function CookPage() {
   const { recipeId } = cookRoute.useParams();
-  const recipe = recipeId === sampleRecipe.id
-    ? sampleRecipe
-    : getAllRecipes(getPlan()).find((item) => item.id === recipeId);
+  const recipe =
+    recipeId === sampleRecipe.id
+      ? sampleRecipe
+      : getAllRecipes(getPlan()).find((item) => item.id === recipeId);
+
+  const handleFlagMissingIngredient = (itemName: string) => {
+    const trimmed = itemName.trim();
+    if (!trimmed) return;
+    const prev = getGroceriesState();
+    const exists = prev.carriedOverMissing.some(
+      (entry) => entry.trim().toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (!exists) {
+      saveGroceriesState({
+        ...prev,
+        carriedOverMissing: [...prev.carriedOverMissing, trimmed],
+      });
+    }
+  };
+
+  const handleCompleteCooking = (cookedRecipe: Recipe) => {
+    const prev = getCookLog();
+    saveCookLog([
+      ...prev,
+      {
+        recipeId: cookedRecipe.id,
+        title: cookedRecipe.title,
+        cookedAtIso: new Date().toISOString(),
+        macros: cookedRecipe.macros,
+      },
+    ]);
+  };
+
+  const handleSavedTimePulse = (cookedRecipe: Recipe, savedTime: boolean) => {
+    const prev = getCookLog();
+    const lastIdx = [...prev]
+      .reverse()
+      .findIndex((entry) => entry.recipeId === cookedRecipe.id);
+    if (lastIdx === -1) return;
+    const actualIdx = prev.length - 1 - lastIdx;
+    const updated = prev.map((entry, idx) =>
+      idx === actualIdx
+        ? {
+            ...entry,
+            savedTimePulse: (savedTime ? "yes" : "no") as "yes" | "no",
+          }
+        : entry,
+    );
+    saveCookLog(updated);
+  };
 
   return (
     <div className="space-y-4">
       {recipe ? (
         <>
-          {recipe.id !== sampleRecipe.id && (
+          {recipe.id !== sampleRecipe.id ? (
             <div className="space-y-2">
-              <RecipeImage recipe={recipe} className="h-44 w-full rounded-xl object-cover" />
+              <RecipeImage
+                recipe={recipe}
+                className="h-44 w-full rounded-xl object-cover"
+              />
               <MacroPills macros={recipe.macros} />
             </div>
-          )}
-          <CookSession key={recipe.id} recipe={recipe} />
+          ) : null}
+          <CookSession
+            key={recipe.id}
+            recipe={recipe}
+            onFlagMissingIngredient={handleFlagMissingIngredient}
+            onCompleteCooking={handleCompleteCooking}
+            onSavedTimePulse={handleSavedTimePulse}
+          />
         </>
       ) : (
-        <p>Recipe unavailable. <Link to="/cook/$recipeId" params={{ recipeId: sampleRecipe.id }}>Cook the sample recipe</Link></p>
+        <p className="text-sm text-slate-300">
+          Recipe unavailable.{" "}
+          <Link
+            to="/cook/$recipeId"
+            params={{ recipeId: sampleRecipe.id }}
+            className="font-semibold text-emerald-300 underline"
+          >
+            Cook the sample recipe
+          </Link>
+        </p>
       )}
-      <Link to="/plan" className="inline-flex rounded-xl border border-slate-700 px-4 py-2">
+      <Link
+        to="/plan"
+        className="inline-flex rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-emerald-500/60"
+      >
         Back to Plan
       </Link>
     </div>

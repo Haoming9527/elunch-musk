@@ -134,3 +134,27 @@ Run the relevant slice checklists below whenever a new vertical slice is impleme
 - [ ] Tap any dish's **"Start Cooking"** / card link.
   - **Expected:** Navigates to `/cook/<recipeId>` displaying that recipe's actual title and macros.
 
+---
+
+### Slice 2A: Deduplicated Grocery Checklist & Pantry Check-Off
+
+#### 1. Deduplication & Fridge / Pantry Grouping (`/groceries`)
+- [ ] With a weekly plan active (e.g., 3+ dishes sharing `garlic`, `scallions`, or `soy sauce`), open `/groceries`.
+  - **Expected:** Shared ingredients merge into single summed rows grouped under **🧊 Fridge** and **🫙 Pantry** (no checkboxes), with a **`X to buy`** count badge and estimated SGD spend pill.
+
+#### 2. Have / Buy Toggle Switch & Plan Swap Persistence
+- [ ] Flip the **Have / Buy** toggle switch to **Have** (left) on 3 items.
+  - **Expected:** Those items strike through, sink to the bottom of their Fridge/Pantry section, disappear from the **🛒 Shopping List** at the bottom, and decrement the **`X to buy`** count.
+- [ ] Go to `/plan`, swap one dish via the carousel or **Swap** button, and return to `/groceries`.
+  - **Expected:** Ingredient quantities recalculate for the updated plan while preserving **Have** state for unchanged ingredients.
+- [ ] Reload the page (`Cmd+R` / `F5`).
+  - **Expected:** Have/Buy states and any added missing items persist from `localStorage`.
+
+#### 3. Bottom Shopping List, Singapore Vendor Pricing & Carried-Over Items
+- [ ] Scroll to the **🛒 Shopping List** section at the bottom of `/groceries`.
+  - **Expected:** Lists only items currently set to **Buy** with quantities and SG price pills (`~S$3.00 · FairPrice ▾`).
+- [ ] Tap an SGD price pill on a Shopping List item.
+  - **Expected:** Expands vendor offers (FairPrice, RedMart, Shopee SG, Lazada SG) with real SGD prices and direct external links from `output/meal-prep-foods.json`.
+- [ ] Add an item via the quick **"+ Add item"** bar and confirm it appears in Fridge/Pantry + the bottom Shopping List and persists across reloads.
+
+

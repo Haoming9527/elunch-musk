@@ -28,7 +28,7 @@ function ThemeToggle() {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", theme === "light" ? "#e3f0ff" : "#040917");
+      meta.setAttribute("content", theme === "light" ? "#f6f1e7" : "#121110");
     }
   }, [theme]);
 
@@ -75,7 +75,7 @@ function ThemeToggle() {
   );
 }
 
-function ApiHealthBadge() {
+function ApiHealthDot() {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["health"],
     queryFn: fetchHealth,
@@ -85,9 +85,11 @@ function ApiHealthBadge() {
 
   if (isPending) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300">
+      <span
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 bg-slate-900"
+        title="Checking server connection..."
+      >
         <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
-        API
       </span>
     );
   }
@@ -97,8 +99,8 @@ function ApiHealthBadge() {
       <button
         type="button"
         onClick={() => void refetch()}
-        className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-950/60 px-2.5 py-1 text-xs font-medium text-rose-200 transition hover:bg-rose-900/60"
-        title="Tap to retry API health check"
+        className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-950/60 px-2.5 py-1 text-xs font-medium text-rose-200 transition hover:opacity-90"
+        title="Server offline — tap to retry"
       >
         <span className="h-2 w-2 rounded-full bg-rose-400" />
         Offline
@@ -108,12 +110,36 @@ function ApiHealthBadge() {
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-950/60 px-2.5 py-1 text-xs font-medium text-emerald-200"
-      title={`Healthy at ${data.ts}`}
+      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 bg-slate-900"
+      title={`Connected · ${data.ts}`}
+      aria-label="Server connected"
     >
       <span className="h-2 w-2 rounded-full bg-emerald-400" />
-      Online
     </span>
+  );
+}
+
+function NavIcon({ to }: { to: "/plan" | "/groceries" | "/setup" }) {
+  if (to === "/plan") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="3" />
+        <path d="M8 2v4M16 2v4M3 10h18" />
+      </svg>
+    );
+  }
+  if (to === "/groceries") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+        <path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4" />
+    </svg>
   );
 }
 
@@ -126,21 +152,21 @@ const navTabs = [
 export function AppShell() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/90 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/90 px-4 py-3 backdrop-blur-md">
         <Link
           to="/"
-          className="flex items-center gap-2 text-base font-semibold tracking-tight text-white"
+          className="flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-100"
         >
           <img
             src="/icons/elunchmusk.jpeg"
             alt="E-lunch Musk"
-            className="h-7 w-7 rounded-lg object-cover"
+            className="h-8 w-8 rounded-xl object-cover ring-1 ring-slate-700/70"
           />
-          <span>E-lunch Musk</span>
+          <span className="font-display text-lg">E-lunch Musk</span>
         </Link>
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
-          <ApiHealthBadge />
+          <ApiHealthDot />
         </div>
       </header>
 
@@ -150,20 +176,21 @@ export function AppShell() {
 
       <nav
         aria-label="Primary navigation"
-        className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-800/80 bg-slate-950/95 backdrop-blur"
+        className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-md"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-3 px-2 py-2">
+        <div className="mx-auto grid max-w-lg grid-cols-3 gap-1 px-3 py-2">
           {navTabs.map((tab) => (
             <Link
               key={tab.to}
               to={tab.to}
-              className="flex flex-col items-center justify-center rounded-xl py-2 text-xs font-medium text-slate-400 transition hover:text-slate-100"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium text-slate-400 transition hover:text-slate-100"
               activeProps={{
                 className:
-                  "flex flex-col items-center justify-center rounded-xl bg-emerald-500/15 py-2 text-xs font-semibold text-emerald-300",
+                  "flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-500/15 py-1.5 text-[11px] font-semibold text-emerald-300",
               }}
             >
-              {tab.label}
+              <NavIcon to={tab.to} />
+              <span>{tab.label}</span>
             </Link>
           ))}
         </div>
