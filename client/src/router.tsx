@@ -5,6 +5,7 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
+import { LandingPage } from "./components/landing/LandingPage";
 
 function PlaceholderCard({
   slice,
@@ -33,53 +34,6 @@ function PlaceholderCard({
   );
 }
 
-function HomePage() {
-  return (
-    <div className="space-y-4">
-      <PlaceholderCard
-        slice="Slice 0 — Walking Skeleton"
-        title="Solo lunches, hands-free."
-        description="Your installable E-lunch Musk PWA shell is up and running. Explore the route placeholders below as each vertical slice lands."
-      >
-        <div className="grid grid-cols-2 gap-2.5">
-          <Link
-            to="/plan"
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
-          >
-            Weekly Plan
-            <span className="mt-0.5 block text-xs text-slate-400">
-              Slice 1 &amp; 4
-            </span>
-          </Link>
-          <Link
-            to="/groceries"
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
-          >
-            Groceries
-            <span className="mt-0.5 block text-xs text-slate-400">
-              Slice 2 &amp; 5
-            </span>
-          </Link>
-          <Link
-            to="/setup"
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
-          >
-            Quick Setup
-            <span className="mt-0.5 block text-xs text-slate-400">Slice 1</span>
-          </Link>
-          <Link
-            to="/cook/$recipeId"
-            params={{ recipeId: "starter-1" }}
-            className="rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-3 text-sm font-medium text-white transition hover:border-emerald-500/60"
-          >
-            Cook Mode
-            <span className="mt-0.5 block text-xs text-slate-400">Slice 3</span>
-          </Link>
-        </div>
-      </PlaceholderCard>
-    </div>
-  );
-}
 
 function SetupPage() {
   return (
@@ -144,7 +98,7 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: HomePage,
+  component: LandingPage,
 });
 
 const setupRoute = createRoute({
@@ -182,6 +136,7 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultPreload: "intent",
+  scrollRestoration: true,
 });
 
 declare module "@tanstack/react-router" {
