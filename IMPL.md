@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Product** | E-lunch Musk |
 | **Role** | VP of Engineering |
-| **Delivery Strategy** | Vertical Slices (each slice ships an end-to-end runnable capability) |
+| **Delivery Strategy** | Vertical Slices — 2 Concurrent Streams after Slice 0 |
 | **Source Docs** | [PRD.md](./PRD.md), [WORKFLOW.md](./WORKFLOW.md), [Q.md](./Q.md), [BRIEF.md](./BRIEF.md) |
 | **Last Updated** | 2026-12-05 |
 
@@ -147,9 +147,32 @@ LocalStorage keys (`elunch_v1_*`):
 
 ---
 
-## 4. Vertical Slices (Ordered by Risk & Value)
+## 4. Vertical Slices & 2-Stream Parallel Execution Plan
 
-Each slice is independently deployable to Cloud Run and verified with a concise smoke test before moving to the next slice.
+**Slice 0** runs first on `main` (currently WIP — untouched below). From Slice 1 onward, work splits into **2 concurrent streams/branches** with strict file ownership so both streams build in parallel without stepping on each other's toes, converging at **2 explicit Merge Points**.
+
+```mermaid
+flowchart LR
+    S0["Slice 0 (WIP on main)\nWalking Skeleton"] --> A1["Stream A (stream-a/planning)\nSlice 1A: Setup, 10 Recipes & Plan"]
+    A1 --> A2["Stream A\nSlice 2A: Grocery Checklist"]
+    S0 --> B1["Stream B (stream-b/voice)\nSlice 1B: Gemini Live Voice Cooking"]
+
+    A2 --> MP1(("Merge Point 1\nCore Loop on main"))
+    B1 --> MP1
+
+    MP1 --> A3["Stream A (stream-a/ai-recipe)\nSlice 3A: AI 3-Q Recipe"]
+    MP1 --> B3["Stream B (stream-b/nudges)\nSlice 3B: Pre-Shop Nudges"]
+
+    A3 --> MP2(("Merge Point 2\nv1.0 MVP Complete"))
+    B3 --> MP2
+```
+
+### Exclusive File Ownership Matrix (Zero-Conflict Rules)
+
+| Phase | Stream A Owns (Do Not Touch from B) | Stream B Owns (Do Not Touch from A) | Merged at Gate |
+| :--- | :--- | :--- | :--- |
+| **Phase 1** | `shared/schemas.ts`, `shared/recipes.ts`, `shared/grocery.ts`, `client/src/store/localStore.ts`, `client/src/features/setup/`, `client/src/features/plan/`, `client/src/features/groceries/` | `server/src/live/`, `server/src/index.ts` (WS upgrade), `shared/liveSchemas.ts`, `client/public/audio-processor.js`, `client/src/lib/wakeLock.ts`, `client/src/lib/liveAudio.ts`, `client/src/features/cook/` | `client/src/router.tsx` (1-line route mount) + wire `cook/` to `localStore` & `recipes.ts` |
+| **Phase 2** | `server/src/routes/aiRecipe.ts`, `client/src/features/plan/AiRecipeModal.tsx`, `client/src/features/plan/` | `server/src/routes/nudges.ts`, `server/src/store/nudgeStore.ts`, `client/public/sw.js`, `client/src/lib/ics.ts`, `client/src/features/nudges/` | `server/src/index.ts` (mount both routers) + render `<NudgeSettingsCard />` in `/setup` |
 
 ---
 
@@ -168,24 +191,29 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
 
 ---
 
-### Slice 1: Zero-Login Setup, 10 Starter Recipes & Weekly Plan
+## Phase 1 — Parallel Core Build (Branch Both Streams from Slice 0 on `main`)
+
+### Stream A (`branch: stream-a/planning`) — Weekly Plan & Groceries (Client + Shared Data)
+
+#### Slice 1A: Zero-Login Setup, 10 Starter Recipes & Weekly Plan
 **Goal:** Deliver the core weekly planning loop and novelty mechanic (PRD FR-1, FR-2.1–FR-2.3).
 
 **Scope:**
+- Define domain Zod schemas in `shared/schemas.ts` and typed `localStorage` helpers in `client/src/store/localStore.ts`.
 - Author `shared/recipes.ts` with **10 tested, solo-portion, ≤25 min recipes** sharing an overlapping pantry backbone (to protect food-waste and spend guardrails), each with explicit per-serving **`macros` (`carbsGrams`, `fatsGrams`, `proteinGrams`)**.
 - Implement `shared/grocery.ts` plan generator:
   - Filters out dietary exclusions and recipes cooked in the last 7 days.
   - Picks `mealsPerWeek` recipes, explicitly tagging **1 un-cooked recipe as `newDishId`**.
 - Client `/setup` route: ≤2-minute zero-login form (shop day/time, meal count, dietary exclusions) saved to `localStorage`.
-- Client `/plan` route: displays this week's meals with per-meal macro pills (`C / F / P` in grams), highlights the **New Dish** card with **"Keep"** / **"Opt Out & Swap"** (immediately swaps to another recipe without repeat), and links each dish to `/cook/$recipeId`.
+- Client `/plan` route: displays this week's meals with per-meal macro pills (`C / F / P` in grams), daily/weekly cooked macro summary (reads `elunch_v1_cooklog`), highlights the **New Dish** card with **"Keep"** / **"Opt Out & Swap"** (immediately swaps to another recipe without repeat), and links each dish to `/cook/$recipeId`.
 
-**Smoke Test (Slice 1):**
-1. Fresh browser session → complete `/setup` in <2 min → lands on `/plan` with configured meal count and 1 highlighted New Dish.
+**Smoke Test (Slice 1A):**
+1. Fresh browser session → complete `/setup` in <2 min → lands on `/plan` with configured meal count, per-meal `C/F/P` macros, and 1 highlighted New Dish.
 2. Click **"Opt Out & Swap"** → New Dish swaps cleanly; reload page → plan persists in `localStorage`.
 
 ---
 
-### Slice 2: Deduplicated Grocery Checklist & Pantry Check-Off
+#### Slice 2A: Deduplicated Grocery Checklist & Pantry Check-Off
 **Goal:** Deliver the pre-shop grocery checklist so users only buy what they actually need (PRD FR-3.1, FR-3.2).
 
 **Scope:**
@@ -197,14 +225,18 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
   - Shows a clean count badge (`X items left to buy`).
   - Automatically updates whenever the weekly plan changes (e.g., after swapping the new dish).
 
-**Smoke Test (Slice 2):**
+**Smoke Test (Slice 2A):**
 1. Verify two recipes sharing an ingredient (e.g., `scallions` + `garlic`) merge into single summed rows.
 2. Tap 3 items as "Already have", swap a dish on `/plan`, return to `/groceries` → list recalculates while preserving "Already have" state for unchanged ingredients.
 
 ---
 
-### Slice 3: Hands-Free Voice Cooking via Gemini Live (`gemini-3.8-live`)
-**Goal:** De-risk the core UX bet—cook a full dish hands-free without unlocking the phone (PRD FR-4, FR-5).
+### Stream B (`branch: stream-b/voice`) — Real-Time Voice Engine (Server + Audio/Cook UI)
+
+> **Parallelism Isolation Rule:** Stream B runs concurrently with Slices 1A & 2A without waiting for `shared/recipes.ts` or `localStore.ts`. It defines its WS message schemas in `shared/liveSchemas.ts`, uses a single self-contained `client/src/features/cook/sampleRecipe.ts` fixture matching Section 3's `Recipe` shape, and exposes clean `onFlagMissingIngredient(itemName)` and `onCompleteCooking(recipe, pulse)` callbacks for Merge Point 1.
+
+#### Slice 1B: Hands-Free Voice Cooking via Gemini Live (`gemini-3.8-live`)
+**Goal:** De-risk the core UX bet in parallel—cook a full dish hands-free without unlocking the phone (PRD FR-4, FR-5).
 
 **Scope:**
 - **Server (`server/src/live/liveProxy.ts`):**
@@ -230,17 +262,32 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
   - Minimalist glanceable UI (strictly voice-led, not a scrollable recipe):
     - Dish title, huge `Step X / N` badge, live voice state ring (`Listening / Speaking`), active countdown timers (with Web Audio chime on completion).
     - Noisy-kitchen fallback bar: oversized **Push-to-Talk / Mute**, **Next Step** (sends `{ type: "text", text: "Next step" }`), and **End & Mark Cooked**.
-  - On `flag_missing_ingredient`: appends item to `carriedOverMissing` in `localStorage` and shows a brief toast.
-  - On `complete_cooking` (or tapping **"End & Mark Cooked"**): closes WS, releases Wake Lock, writes entry to `elunch_v1_cooklog` with the meal's `macros` snapshot (updating daily & weekly `C / F / P` totals shown on `/plan`), and shows the optional 1-tap **"Saved time?"** pulse (`Yes / Somewhat / No`).
+  - Emits `onFlagMissingIngredient(itemName)` (toast in standalone mode) and `onCompleteCooking(recipe, savedTimePulse)` (shows optional 1-tap **"Saved time?"** pulse).
 
-**Smoke Test (Slice 3):**
-1. Open `/cook/<recipeId>` on a real mobile phone over Cloud Run HTTPS and tap **"Start Cooking"**.
-2. Do not touch the phone: say *"Next step"*, interrupt Gemini mid-sentence with *"Wait, how much garlic?"*, say *"I'm out of scallions"*, and say *"Set a 10-second timer"*.
-3. Confirm: screen stays awake, barge-in stops audio cleanly, timer chimes at 0s, missing item appears in `/groceries`, and marking cooked records the log.
+**Smoke Test (Slice 1B — Standalone):**
+1. Open `/cook/sample` on a real mobile phone over Cloud Run HTTPS and tap **"Start Cooking"**.
+2. Do not touch the phone: say *"Next step"*, interrupt Gemini mid-sentence with *"Wait, how much garlic?"*, ask *"How much protein is in this?"*, say *"I'm out of scallions"*, say *"Set a 10-second timer"*, and say *"We're done"*.
+3. Confirm: screen stays awake, barge-in stops audio cleanly, timer chimes at 0s, missing-item toast fires, and completion callback triggers cleanly.
 
 ---
 
-### Slice 4: "AI Suggested Recipe" (Max 3 Questions)
+### 🔀 Merge Point 1: Core Loop Integration (`stream-a/planning` + `stream-b/voice` → `main`)
+**When:** Once **Slice 2A** and **Slice 1B** both pass their standalone smoke tests.  
+**Merge Order:** Merge `stream-a/planning` into `main` first, then merge `stream-b/voice` into `main`.
+
+**Integration Wiring (~15 min):**
+1. Register `/cook/$recipeId` in `client/src/router.tsx` alongside `/setup`, `/plan`, `/groceries`.
+2. Replace `sampleRecipe.ts` in `/cook/$recipeId` with recipe lookup from `shared/recipes.ts` + `localStore` custom recipes.
+3. Wire `onFlagMissingIngredient` → `localStore.addCarriedOverMissing()` and `onCompleteCooking` → `localStore.logCookedMeal(macros, pulse)`.
+
+**Merge Point 1 Verification (Dogfoodable Core Loop):**
+- End-to-end on mobile Cloud Run HTTPS: Setup → Plan → Groceries → tap a planned dish → cook hands-free with Gemini Live → flag a missing ingredient → finish dish → confirm missing item appears on `/groceries` and cooked meal's `C/F/P` macros update on `/plan`.
+
+---
+
+## Phase 2 — Parallel Feature Completion (Branch Both Streams from Merge Point 1 on `main`)
+
+### Stream A (`branch: stream-a/ai-recipe`) — Slice 3A: "AI Suggested Recipe" (Max 3 Questions)
 **Goal:** Deliver the on-demand novelty button capped at 3 AI-generated preference questions (PRD FR-2.4).
 
 **Scope:**
@@ -252,20 +299,21 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
     - Server validates output with `RecipeSchema.parse(...)` before returning.
 - **Client (`client/src/features/plan/AiRecipeModal.tsx`):**
   - **"AI Suggested Recipe"** button on `/plan` opens a compact modal with a `Question X of 3` progress indicator, tappable quick chips + free-text input.
-  - Preview card shows the generated recipe with **"Add to This Week"** (or **"Replace a Meal"**) → saves into `customRecipes`, updates `/plan`, and immediately merges its ingredients into `/groceries`.
+  - Preview card shows the generated recipe (including `C/F/P` macros) with **"Add to This Week"** (or **"Replace a Meal"**) → saves into `customRecipes`, updates `/plan`, and immediately merges its ingredients into `/groceries`.
 
-**Smoke Test (Slice 4):**
+**Smoke Test (Slice 3A):**
 1. Tap **"AI Suggested Recipe"** on `/plan`, answer 3 questions (confirm it never asks a 4th).
-2. Accept the returned recipe → verify it appears on `/plan`, its ingredients appear on `/groceries`, and tapping it opens a working Slice 3 voice cooking session.
+2. Accept the returned recipe → verify it appears on `/plan` with `C/F/P` macros, its ingredients merge into `/groceries`, and tapping it opens a working Slice 1B voice cooking session.
 
 ---
 
-### Slice 5: Pre-Shop Nudges (Web Push + Resend Email + `.ics` Fallback)
+### Stream B (`branch: stream-b/nudges`) — Slice 3B: Pre-Shop Nudges (Web Push + Resend Email + `.ics` Fallback)
 **Goal:** Close the weekly timing loop so the phone pings *before* the user shops—including on iOS Safari (PRD FR-3.3).
 
 **Scope:**
-- **Client (`lib/ics.ts` + `/setup` & `/groceries` nudge controls):**
-  - **`.ics` download:** Generates a weekly recurring `VCALENDAR` file at `(shopDay, shopTime - nudgeLeadHours)` with the app URL in the event description (works on iOS/Android with zero server dependency).
+- **Client (`lib/ics.ts` + `client/src/features/nudges/NudgeSettingsCard.tsx`):**
+  - Build a self-contained `<NudgeSettingsCard />` component (plus a standalone test route `/nudges-preview` if desired before Merge Point 2) so Stream B doesn't touch `/setup` or `/groceries` until merge:
+  - **`.ics` download:** Generates a weekly recurring `VCALENDAR` file at `(shopDay, shopTime - nudgeLeadHours)` with the app URL (`/plan`) in the event description (works on iOS/Android with zero server dependency).
   - **Web Push:** Requests `Notification.requestPermission()`, subscribes via Service Worker `pushManager.subscribe` (VAPID public key), and posts subscription + schedule to `POST /api/nudges/subscribe`.
   - **Email (Resend):** Optional email input posts `{ email, shopDay, shopTime, nudgeLeadHours, timezone }` to `POST /api/nudges/subscribe`.
 - **Server (`server/src/routes/nudges.ts` & `store/nudgeStore.ts`):**
@@ -275,9 +323,19 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
     - Email via **Resend REST API** with a concise subject (*"Time to review your E-lunch Musk weekly plan & groceries"*) and direct link to `/plan`.
 - **GCP Ops:** Create 1 Google Cloud Scheduler job hitting `POST https://<cloud-run-url>/api/nudges/dispatch` every hour (`0 * * * *`).
 
-**Smoke Test (Slice 5):**
+**Smoke Test (Slice 3B):**
 1. Download `.ics` on iOS/macOS and verify recurring weekly reminder imports at the right time.
-2. Register test email + Web Push in `/setup`, manually invoke `POST /api/nudges/dispatch` with `X-Cron-Secret`, and confirm both the Resend email and Web Push notification arrive and deep-link to `/plan`.
+2. Register test email + Web Push, manually invoke `POST /api/nudges/dispatch` with `X-Cron-Secret`, and confirm both the Resend email and Web Push notification arrive and deep-link to `/plan`.
+
+---
+
+### 🔀 Merge Point 2: v1.0 MVP Feature Complete (`stream-a/ai-recipe` + `stream-b/nudges` → `main`)
+**When:** Once **Slice 3A** and **Slice 3B** both pass their smoke tests.
+
+**Integration Wiring (~10 min):**
+1. Mount both `/api/ai-recipe` and `/api/nudges/*` routers in `server/src/index.ts`.
+2. Embed `<NudgeSettingsCard />` inside `/setup` (and optional reminder controls on `/groceries`).
+3. Deploy final v1.0 container to Cloud Run and enable the hourly Cloud Scheduler job → ready for **Phase 1 Solo Dogfooding** and **Phase 2 3-Person Validation**.
 
 ---
 
@@ -321,11 +379,13 @@ gcloud run deploy elunch-musk \
 
 ## 7. Smoke Test Checklist (Definition of Done)
 
-| Slice | Smoke Test Verification | Pass? |
-| :--- | :--- | :---: |
-| **Slice 0** | Local dev & Cloud Run HTTPS load + `/api/health` `200` + valid PWA manifest | ☐ |
-| **Slice 1** | Setup completes in <2 min; weekly plan shows 1 New Dish & per-meal macros (`C/F/P`); Opt Out swaps & persists on reload | ☐ |
-| **Slice 2** | Shared ingredients merge accurately; "Already have" state persists across reloads & plan swaps | ☐ |
-| **Slice 3** | Real phone hands-free cook via `gemini-3.8-live`: Wake Lock holds, barge-in interrupts audio, timer chimes, missing item carries to `/groceries`, cooked meal logs `C/F/P` macros | ☐ |
-| **Slice 4** | "AI Suggested Recipe" asks ≤3 questions, returns valid ≤25-min recipe with `C/F/P` macros, merges into `/groceries`, cooks via Slice 3 | ☐ |
-| **Slice 5** | `.ics` imports cleanly; manual `/api/nudges/dispatch` delivers Resend email + Web Push deep-linking to `/plan` | ☐ |
+| Stream / Gate | Slice | Smoke Test Verification | Pass? |
+| :--- | :--- | :--- | :---: |
+| **Foundation** | **Slice 0** *(WIP)* | Local dev & Cloud Run HTTPS load + `/api/health` `200` + valid PWA manifest | ☐ |
+| **Stream A (P1)** | **Slice 1A** | Setup completes in <2 min; weekly plan shows 1 New Dish & per-meal macros (`C/F/P`); Opt Out swaps & persists on reload | ☐ |
+| **Stream A (P1)** | **Slice 2A** | Shared ingredients merge accurately; "Already have" state persists across reloads & plan swaps | ☐ |
+| **Stream B (P1)** | **Slice 1B** | Real phone hands-free cook via `gemini-3.8-live` on `/cook/sample`: Wake Lock holds, barge-in interrupts audio, timer chimes, missing-item & `complete_cooking` callbacks fire | ☐ |
+| **🔀 Gate 1** | **Merge Point 1** | End-to-end on `main`: Plan → Groceries → Voice Cook real recipe → missing item carries to `/groceries` & cooked meal logs `C/F/P` macros on `/plan` | ☐ |
+| **Stream A (P2)** | **Slice 3A** | "AI Suggested Recipe" asks ≤3 questions, returns valid ≤25-min recipe with `C/F/P` macros, merges into `/groceries`, cooks via Slice 1B | ☐ |
+| **Stream B (P2)** | **Slice 3B** | `.ics` imports cleanly; manual `/api/nudges/dispatch` delivers Resend email + Web Push deep-linking to `/plan` | ☐ |
+| **🔀 Gate 2** | **Merge Point 2** | Both routers mounted, `<NudgeSettingsCard />` live in `/setup`, Cloud Run + Cloud Scheduler active (v1.0 MVP ready for dogfooding) | ☐ |
