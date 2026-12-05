@@ -9,6 +9,7 @@ import {
 } from "@elunch/shared";
 import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { IngredientThumb } from "../../components/IngredientThumb";
 import {
   buildWhatsAppShareUrl,
   formatShoppingListText,
@@ -70,7 +71,7 @@ function HaveBuySwitch({
       onClick={onToggle}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/70 px-2 py-1 text-[11px] font-semibold transition hover:border-emerald-500/60"
     >
-      <span className={isBuy ? "text-slate-400" : "text-white"}>Have</span>
+      <span className={isBuy ? "text-slate-400" : "text-slate-100"}>Have</span>
       <span
         aria-hidden="true"
         className={
@@ -82,8 +83,8 @@ function HaveBuySwitch({
         <span
           className={
             isBuy
-              ? "inline-block h-3 w-3 translate-x-3.5 rounded-full bg-slate-950 shadow-sm transition-transform"
-              : "inline-block h-3 w-3 translate-x-0.5 rounded-full bg-slate-200 shadow-sm transition-transform"
+              ? "inline-block h-3 w-3 translate-x-3.5 rounded-full bg-white shadow-sm transition-transform"
+              : "inline-block h-3 w-3 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform"
           }
         />
       </span>
@@ -100,8 +101,8 @@ function VendorOffersDrawer({
   bestVendorLabel: string | null;
 }) {
   return (
-    <div className="mt-2.5 rounded-xl border border-slate-800 bg-slate-950/75 p-2.5">
-      <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+    <div className="mt-2.5 rounded-xl border border-[#dfd5bc] bg-[#faf5e6] p-2.5 text-[#1c1917]">
+      <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-[#6b6258]">
         <span>SG Price Comparison</span>
         <span>4 stores</span>
       </div>
@@ -122,28 +123,28 @@ function VendorOffersDrawer({
                 rel="noreferrer"
                 className={
                   isBest
-                    ? "flex items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-2 transition hover:border-emerald-400/70"
-                    : "flex items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-900/70 px-2.5 py-2 transition hover:border-slate-700"
+                    ? "flex items-center justify-between gap-2 rounded-lg border border-[#86c5a3] bg-[#edf7f1] px-2.5 py-2 transition hover:border-[#2d6a4f]"
+                    : "flex items-center justify-between gap-2 rounded-lg border border-[#e3dac4] bg-[#ffffff] px-2.5 py-2 transition hover:border-[#bfb396]"
                 }
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-white">
+                    <span className="text-xs font-semibold text-[#1c1917]">
                       {offer.vendorLabel}
                     </span>
                     {isBest ? (
-                      <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      <span className="rounded-full bg-[#d3eee0] px-1.5 py-0.5 text-[10px] font-semibold text-[#1b4332]">
                         Best
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                  <p className="mt-0.5 truncate text-[11px] text-[#57534e]">
                     {listing
                       ? listing.title
                       : `Search ${offer.vendorLabel} ↗`}
                   </p>
                   {listing && (listing.weight || listing.pricePer100gSgd != null) ? (
-                    <p className="mt-0.5 text-[10px] text-slate-400 tabular-nums">
+                    <p className="mt-0.5 text-[10px] text-[#78716c] tabular-nums">
                       {[
                         listing.weight,
                         listing.pricePer100gSgd != null
@@ -161,18 +162,18 @@ function VendorOffersDrawer({
                     <span
                       className={
                         isBest
-                          ? "text-xs font-bold text-emerald-300 tabular-nums"
-                          : "text-xs font-semibold text-slate-200 tabular-nums"
+                          ? "text-xs font-bold text-[#1b4332] tabular-nums"
+                          : "text-xs font-semibold text-[#292524] tabular-nums"
                       }
                     >
                       {formatSgd(listing.priceSgd)}
                     </span>
                   ) : (
-                    <span className="text-[11px] font-medium text-sky-300">
+                    <span className="text-[11px] font-semibold text-[#0369a1]">
                       Search
                     </span>
                   )}
-                  <span aria-hidden="true" className="text-xs text-slate-400">
+                  <span aria-hidden="true" className="text-xs text-[#78716c]">
                     ↗
                   </span>
                 </div>
@@ -202,39 +203,42 @@ function KitchenCheckRow({
     <li
       className={
         isOwned
-          ? "flex items-center justify-between gap-2.5 rounded-xl border border-slate-800/60 bg-slate-950/40 px-3 py-2.5 opacity-65 transition"
-          : "flex items-center justify-between gap-2.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5 transition"
+          ? "flex items-center justify-between gap-2.5 rounded-xl border border-slate-800/60 bg-slate-950/40 px-3 py-2.5 opacity-60 transition"
+          : "card-surface flex items-center justify-between gap-2.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 transition"
       }
     >
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span
-            className={
-              isOwned
-                ? "text-sm font-medium text-slate-400 line-through"
-                : "text-sm font-semibold text-white"
-            }
-          >
-            {capitalizeName(item.name)}
-          </span>
-          {qtyText ? (
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <IngredientThumb name={item.name} category={item.category} size="md" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span
               className={
                 isOwned
-                  ? "text-xs text-slate-400 line-through tabular-nums"
-                  : "text-xs font-medium text-slate-300 tabular-nums"
+                  ? "text-sm font-medium text-slate-400 line-through"
+                  : "text-sm font-semibold text-slate-100"
               }
             >
-              {qtyText}
+              {capitalizeName(item.name)}
+            </span>
+            {qtyText ? (
+              <span
+                className={
+                  isOwned
+                    ? "text-xs text-slate-400 line-through tabular-nums"
+                    : "text-xs font-medium text-slate-300 tabular-nums"
+                }
+              >
+                {qtyText}
+              </span>
+            ) : null}
+          </div>
+
+          {item.isCarriedOver ? (
+            <span className="mt-1 inline-block rounded-full border border-amber-300/35 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+              Carried over
             </span>
           ) : null}
         </div>
-
-        {item.isCarriedOver ? (
-          <span className="mt-1 inline-block rounded-full border border-amber-300/35 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
-            Carried over
-          </span>
-        ) : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
@@ -278,22 +282,25 @@ function ShoppingListRow({
   return (
     <li className="border-b border-[#cde0f5] py-2 pl-4 pr-3 last:border-b-0">
       <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span
-              className="text-[15px] font-semibold text-[#1e293b]"
-              style={{
-                fontFamily:
-                  '"Bradley Hand", "Segoe Print", "Chalkboard SE", Georgia, serif',
-              }}
-            >
-              {capitalizeName(item.name)}
-            </span>
-            {qtyText ? (
-              <span className="text-xs font-medium text-[#475569] tabular-nums">
-                {qtyText}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <IngredientThumb name={item.name} category={item.category} size="sm" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span
+                className="text-[15px] font-semibold text-[#1c1917]"
+                style={{
+                  fontFamily:
+                    '"Bradley Hand", "Segoe Print", "Chalkboard SE", Georgia, serif',
+                }}
+              >
+                {capitalizeName(item.name)}
               </span>
-            ) : null}
+              {qtyText ? (
+                <span className="text-xs font-medium text-[#57534e] tabular-nums">
+                  {qtyText}
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
 
@@ -303,7 +310,7 @@ function ShoppingListRow({
               type="button"
               onClick={onToggleExpand}
               aria-expanded={isExpanded}
-              className="inline-flex items-center gap-1 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-2 py-0.5 text-[11px] font-semibold text-[#047857] tabular-nums transition hover:border-[#059669]"
+              className="inline-flex items-center gap-1 rounded-full border border-[#86c5a3] bg-[#edf7f1] px-2.5 py-1 text-[11px] font-semibold text-[#1b4332] tabular-nums shadow-xs transition hover:border-[#2d6a4f] hover:bg-[#dff1e7]"
             >
               <span>
                 ~{formatSgd(catalogMatch.bestPriceSgd!)}
@@ -311,7 +318,7 @@ function ShoppingListRow({
                   ? ` · ${catalogMatch.bestVendorLabel}`
                   : ""}
               </span>
-              <span aria-hidden="true" className="text-[10px] text-[#059669]">
+              <span aria-hidden="true" className="text-[10px] text-[#2d6a4f]">
                 {isExpanded ? "▴" : "▾"}
               </span>
             </button>
@@ -321,7 +328,7 @@ function ShoppingListRow({
             type="button"
             onClick={onMarkHave}
             title={`Mark ${item.name} as Have`}
-            className="rounded-md border border-[#cbd5e1] bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-[#334155] transition hover:border-[#059669] hover:text-[#047857]"
+            className="rounded-lg border border-[#c8bda2] bg-[#ffffff] px-2.5 py-1 text-[11px] font-semibold text-[#1c1917] shadow-xs transition hover:border-[#2d6a4f] hover:bg-[#2d6a4f] hover:text-[#ffffff]"
           >
             Got it
           </button>
@@ -367,7 +374,7 @@ export function GroceriesPage() {
         <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
           Groceries
         </span>
-        <h1 className="mt-3 text-xl font-bold tracking-tight text-white">
+        <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-100">
           Your shopping list starts with a weekly plan
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
@@ -376,7 +383,7 @@ export function GroceriesPage() {
         </p>
         <Link
           to="/setup"
-          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-400"
         >
           Get Started (&lt;2 min)
         </Link>
@@ -549,10 +556,10 @@ export function GroceriesPage() {
   return (
     <div className="space-y-4">
       {/* Header & Summary Bar */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm">
+      <section className="card-surface rounded-2xl border border-slate-800 bg-slate-900 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-white">
+            <h1 className="text-xl font-bold tracking-tight text-slate-100">
               Kitchen Check &amp; Groceries
             </h1>
             <p className="mt-0.5 text-xs text-slate-400">
@@ -610,13 +617,13 @@ export function GroceriesPage() {
           onChange={(e) => setNewItemText(e.target.value)}
           placeholder="Add missing item (e.g. scallions, oats)..."
           aria-label="Add missing grocery item"
-          className="min-w-0 flex-1 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-emerald-500/70 focus:outline-none"
+          className="min-w-0 flex-1 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-emerald-500/70 focus:outline-none"
         />
         <button
           type="submit"
           disabled={!newItemText.trim()}
           aria-label="Add item"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-lg font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-45"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-lg font-bold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-45"
         >
           +
         </button>
@@ -636,7 +643,7 @@ export function GroceriesPage() {
             return (
               <section key={zone} aria-label={`${meta.label} check`}>
                 <div className="mb-2 flex items-center justify-between px-1">
-                  <h2 className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-white">
+                  <h2 className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-slate-100">
                     <span aria-hidden="true">{meta.emoji}</span>
                     <span>{meta.label}</span>
                   </h2>
@@ -760,7 +767,7 @@ export function GroceriesPage() {
                 <button
                   type="button"
                   onClick={() => void handleCopyText()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1e293b] shadow-sm transition hover:border-[#059669] hover:text-[#047857]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#c8bda2] bg-[#ffffff] px-3 py-1.5 text-xs font-semibold text-[#1c1917] shadow-xs transition hover:border-[#2d6a4f] hover:bg-[#f5efe0] hover:text-[#1b4332]"
                 >
                   Copy Text
                 </button>
@@ -768,7 +775,7 @@ export function GroceriesPage() {
                 <button
                   type="button"
                   onClick={() => void handleSaveImage()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1e293b] shadow-sm transition hover:border-[#059669] hover:text-[#047857]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#c8bda2] bg-[#ffffff] px-3 py-1.5 text-xs font-semibold text-[#1c1917] shadow-xs transition hover:border-[#2d6a4f] hover:bg-[#f5efe0] hover:text-[#1b4332]"
                 >
                   Save Image
                 </button>

@@ -3,46 +3,64 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  /* Dark navy blue that is almost black */
-  --color-slate-950: #040917;
-  --color-slate-900: #0a142e;
-  --color-slate-800: #132247;
-  --color-slate-700: #1e3363;
-  --theme-bg: #040917;
-  --theme-fg: #f1f5f9;
+  /* Warm Cast-Iron & Charcoal Bistro palette (replaces cold generic navy/slate) */
+  --color-slate-950: #121110;
+  --color-slate-900: #1c1917;
+  --color-slate-800: #2c2723;
+  --color-slate-700: #3d3630;
+  --color-slate-400: #a69c90;
+  --color-slate-300: #d1c9be;
+  --color-slate-200: #e7e1d8;
+  --color-slate-100: #f5f2eb;
+
+  /* Fresh Basil / Herb Sage accents */
+  --color-emerald-950: #132a1f;
+  --color-emerald-500: #2f855a;
+  --color-emerald-400: #48a878;
+  --color-emerald-300: #68c496;
+  --color-emerald-200: #a7e3c4;
+
+  --theme-bg: #121110;
+  --theme-fg: #f5f2eb;
+  --theme-heading: #faf7f0;
+  --theme-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  /* Light pastel blue palette */
-  --color-slate-950: #e3f0ff;
-  --color-slate-900: #f4f9ff;
-  --color-slate-800: #c5defa;
-  --color-slate-700: #99c0ef;
-  --color-slate-400: #486387;
-  --color-slate-300: #2b4568;
-  --color-slate-200: #193152;
-  --color-slate-100: #0f223d;
-  --color-white: #0b192e;
+  /* Warm Linen, Ceramic & Herb Sage palette */
+  --color-slate-950: #f6f1e7;
+  --color-slate-900: #fffdf8;
+  --color-slate-800: #e5dccb;
+  --color-slate-700: #cfc3ad;
+  --color-slate-400: #706558;
+  --color-slate-300: #4f463c;
+  --color-slate-200: #302a24;
+  --color-slate-100: #1c1917;
 
-  /* Crisp high-contrast accents on pastel blue */
-  --color-emerald-950: #d1fae5;
-  --color-emerald-500: #059669;
-  --color-emerald-400: #047857;
-  --color-emerald-300: #047857;
-  --color-emerald-200: #065f46;
+  /* NOTE: Do NOT override --color-white so pure white surfaces stay white! */
+  /* Crisp Herb Sage / Forest Basil accents on linen */
+  --color-emerald-950: #e6f4ec;
+  --color-emerald-500: #2d6a4f;
+  --color-emerald-400: #235740;
+  --color-emerald-300: #1e4d38;
+  --color-emerald-200: #163d2c;
 
-  --color-sky-300: #0284c7;
-  --color-sky-200: #0369a1;
+  --color-sky-400: #0284c7;
+  --color-sky-300: #0369a1;
+  --color-sky-200: #075985;
 
-  --color-amber-300: #d97706;
-  --color-amber-200: #b45309;
+  --color-amber-400: #d97706;
+  --color-amber-300: #b45309;
+  --color-amber-200: #92400e;
 
   --color-rose-950: #ffe4e6;
   --color-rose-200: #be123c;
 
-  --theme-bg: #e3f0ff;
-  --theme-fg: #0f223d;
+  --theme-bg: #f6f1e7;
+  --theme-fg: #1c1917;
+  --theme-heading: #1c1917;
+  --theme-card-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 6px 20px rgba(28, 25, 23, 0.04);
 }
 
 @layer base {
@@ -51,7 +69,28 @@
     min-height: 100%;
     background-color: var(--theme-bg);
     color: var(--theme-fg);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition: background-color 180ms ease, color 180ms ease;
   }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: "Fraunces", Georgia, "Times New Roman", serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Primary headings & surface text adapt cleanly in light mode without breaking --color-white */
+[data-theme="light"] .text-heading {
+  color: var(--theme-heading);
+}
+[data-theme="dark"] .text-heading,
+:root .text-heading {
+  color: #faf7f0;
+}
+
+.card-surface {
+  box-shadow: var(--theme-card-shadow);
 }
