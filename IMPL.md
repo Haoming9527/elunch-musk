@@ -5,7 +5,7 @@
 | **Product** | E-lunch Musk |
 | **Role** | VP of Engineering |
 | **Delivery Strategy** | Vertical Slices (each slice ships an end-to-end runnable capability) |
-| **Source Docs** | [PRD.md](./PRD.md), [Q.md](./Q.md), [BRIEF.md](./BRIEF.md) |
+| **Source Docs** | [PRD.md](./PRD.md), [WORKFLOW.md](./WORKFLOW.md), [Q.md](./Q.md), [BRIEF.md](./BRIEF.md) |
 | **Last Updated** | 2026-12-05 |
 
 ---
@@ -214,10 +214,11 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
     - `config`:
       - `responseModalities: ["audio"]`
       - `systemInstruction`: concise kitchen sous-chef persona grounded in the exact `recipe` JSON including its `macros` (1–3 short spoken sentences per turn; proactively offer pantry substitutions if user says an ingredient is missing and answer macro questions hands-free).
-      - `tools`: declare 3 async tools with `behavior: "NON_BLOCKING"`:
+      - `tools`: declare 4 async tools with `behavior: "NON_BLOCKING"`:
         1. `set_timer({ label: string, durationSeconds: number })`
         2. `update_step({ stepNumber: number })`
         3. `flag_missing_ingredient({ itemName: string })`
+        4. `complete_cooking({})` — marks the dish cooked hands-free when the user finishes, logs macros, and releases Wake Lock.
     - Forward binary audio chunks from browser → `session.sendRealtimeInput({ audio: { data: base64, mimeType: "audio/pcm;rate=16000" } })`.
     - Forward Gemini `inlineData` PCM (24kHz) → binary frames to browser.
     - Forward `serverContent.interrupted === true` → `{ type: "interrupted" }` JSON frame to browser.
@@ -230,7 +231,7 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
     - Dish title, huge `Step X / N` badge, live voice state ring (`Listening / Speaking`), active countdown timers (with Web Audio chime on completion).
     - Noisy-kitchen fallback bar: oversized **Push-to-Talk / Mute**, **Next Step** (sends `{ type: "text", text: "Next step" }`), and **End & Mark Cooked**.
   - On `flag_missing_ingredient`: appends item to `carriedOverMissing` in `localStorage` and shows a brief toast.
-  - On completion: writes entry to `elunch_v1_cooklog` with the meal's `macros` snapshot (updating daily & weekly `C / F / P` totals shown on `/plan`) + optional 1-tap **"Saved time?"** pulse (`Yes / Somewhat / No`).
+  - On `complete_cooking` (or tapping **"End & Mark Cooked"**): closes WS, releases Wake Lock, writes entry to `elunch_v1_cooklog` with the meal's `macros` snapshot (updating daily & weekly `C / F / P` totals shown on `/plan`), and shows the optional 1-tap **"Saved time?"** pulse (`Yes / Somewhat / No`).
 
 **Smoke Test (Slice 3):**
 1. Open `/cook/<recipeId>` on a real mobile phone over Cloud Run HTTPS and tap **"Start Cooking"**.
@@ -270,13 +271,13 @@ Each slice is independently deployable to Cloud Run and verified with a concise 
 - **Server (`server/src/routes/nudges.ts` & `store/nudgeStore.ts`):**
   - `POST /api/nudges/subscribe`: saves schedule to Firestore (`nudge_schedules` collection in Cloud Run; `.data/nudges.json` locally).
   - `POST /api/nudges/dispatch` (protected by a simple shared header `X-Cron-Secret`): checks schedules due in the current hour and sends:
-    - Web Push via `web-push` (payload opens `/groceries` on tap via `sw.js`).
-    - Email via **Resend REST API** with a concise subject (*"Time to check your E-lunch Musk grocery list"*) and direct link to `/groceries`.
+    - Web Push via `web-push` (payload opens `/plan` on tap via `sw.js` so the user can review/swap their weekly plan and tap straight into `/groceries`).
+    - Email via **Resend REST API** with a concise subject (*"Time to review your E-lunch Musk weekly plan & groceries"*) and direct link to `/plan`.
 - **GCP Ops:** Create 1 Google Cloud Scheduler job hitting `POST https://<cloud-run-url>/api/nudges/dispatch` every hour (`0 * * * *`).
 
 **Smoke Test (Slice 5):**
 1. Download `.ics` on iOS/macOS and verify recurring weekly reminder imports at the right time.
-2. Register test email + Web Push in `/setup`, manually invoke `POST /api/nudges/dispatch` with `X-Cron-Secret`, and confirm both the Resend email and Web Push notification arrive and deep-link to `/groceries`.
+2. Register test email + Web Push in `/setup`, manually invoke `POST /api/nudges/dispatch` with `X-Cron-Secret`, and confirm both the Resend email and Web Push notification arrive and deep-link to `/plan`.
 
 ---
 
@@ -327,4 +328,4 @@ gcloud run deploy elunch-musk \
 | **Slice 2** | Shared ingredients merge accurately; "Already have" state persists across reloads & plan swaps | ☐ |
 | **Slice 3** | Real phone hands-free cook via `gemini-3.8-live`: Wake Lock holds, barge-in interrupts audio, timer chimes, missing item carries to `/groceries`, cooked meal logs `C/F/P` macros | ☐ |
 | **Slice 4** | "AI Suggested Recipe" asks ≤3 questions, returns valid ≤25-min recipe with `C/F/P` macros, merges into `/groceries`, cooks via Slice 3 | ☐ |
-| **Slice 5** | `.ics` imports cleanly; manual `/api/nudges/dispatch` delivers Resend email + Web Push deep-linking to `/groceries` | ☐ |
+| **Slice 5** | `.ics` imports cleanly; manual `/api/nudges/dispatch` delivers Resend email + Web Push deep-linking to `/plan` | ☐ |

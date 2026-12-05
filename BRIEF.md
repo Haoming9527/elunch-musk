@@ -14,8 +14,8 @@ This is for people at home or the office who want to eat lunch, and it hurts whe
 ## Success
 - **Metric:** time and mental effort spent on meal prep each day
 - **Today:** about 1 hour per day
-- **Target:** not set
-- **Must not get worse:** not set
+- **Target:** ≤30 min/day total (≤5 min/day amortized weekly planning + ≤25 min active cooking)
+- **Must not get worse:** food waste and weekly grocery spend
 
 ## Riskiest bet
 That the real blocker is timing: by the time you think about it, it is too late, so an advance nudge to buy the right groceries and hands-free steps while cooking will save time and effort.
@@ -43,6 +43,5 @@ If it goes wrong: ingredients are missing, so you see what you still need to buy
 - A screen-led step-by-step view.
 
 ## Open questions
-- Who this is for: the office group, or you prepping at home. Your walkthrough is the second.
-- Target and what must not get worse are both blank.
-- Whether anyone else has this problem; all evidence so far is your own.
+- Whether anyone else has this problem; all evidence so far is your own (the 3-person test has not been run yet).
+- *(Resolved in [Q.md](./Q.md) & [PRD.md](./PRD.md): v1 is strictly for a solo home cook prepping lunches & dinners; Target and Guardrails are set above.)*

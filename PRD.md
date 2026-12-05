@@ -6,7 +6,7 @@
 | **Version** | v1.0 (MVP — Solo Dogfooding & 3-Person Validation) |
 | **Author** | VP of Product |
 | **Status** | Draft — Ready for Engineering & Design Review |
-| **Source Docs** | [BRIEF.md](./BRIEF.md), [Q.md](./Q.md) |
+| **Source Docs** | [BRIEF.md](./BRIEF.md), [Q.md](./Q.md), [WORKFLOW.md](./WORKFLOW.md) |
 | **Last Updated** | 2026-12-05 |
 
 ---
@@ -59,7 +59,7 @@ The real blocker is **timing**, not cooking skill. If the product intervenes *be
 - Per-meal macro tracking (**carbs, fats, protein** in grams) displayed on planned meals and automatically logged on cooked meals with simple daily/weekly totals.
 - Interactive pre-shop grocery checklist (tap off items already owned).
 - Mobile-first PWA hands-free cooking mode powered by **Google Gemini Live voice models** (`gemini-3.8-live`).
-- Local-first persistence (no login required) with a thin backend for Gemini Live tokens, AI recipe generation, and scheduled nudges.
+- Local-first persistence (no login required) with a thin Node.js/Express backend proxying Gemini Live voice sessions, AI recipe generation, and scheduled nudges.
 
 ### Explicit Non-Goals (Not Building in v1.0)
 - **Office group lunch picker:** Explicitly out of scope; different user, different problem.
@@ -104,7 +104,7 @@ The real blocker is **timing**, not cooking skill. If the product intervenes *be
 1. At mealtime, the user opens the planned dish (with a quick 5-second glance at the ingredient list before hands get messy) and taps **"Start Cooking"** once.
 2. The PWA:
    - Requests **Screen Wake Lock** so the phone never locks mid-cook.
-   - Requests microphone permission (cached after first use) and connects to **Google Gemini Live (`gemini-3.8-live`)** using a short-lived ephemeral token from the backend.
+   - Requests microphone permission (cached after first use) and connects over WebSocket (`/api/live-ws`) via the thin Express proxy to **Google Gemini Live (`gemini-3.8-live`)**.
    - Injects the active recipe (title, ingredients with quantities, ordered steps, timers, and substitution hints) into the Live session's system instruction.
 3. **Voice-first interaction:**
    - Gemini greets briefly and reads Step 1.
@@ -159,6 +159,7 @@ The real blocker is **timing**, not cooking skill. If the product intervenes *be
   - `set_timer(label, duration_seconds)` — starts a local audible countdown timer in the PWA.
   - `update_step(step_number)` — keeps the glanceable step counter synced with the spoken walkthrough.
   - `flag_missing_ingredient(item_name)` — adds a missing item to next week's shopping list.
+  - `complete_cooking()` — marks the dish cooked hands-free, logs its macros (`carbs`, `fats`, `protein`), and releases Wake Lock.
 - **FR-4.4:** Supports natural barge-in: when the user speaks while Gemini is talking (`interrupted === true`), audio playback stops immediately and clears the output queue.
 - **FR-4.5:** Audio responses remain concise and kitchen-friendly (1–3 short spoken sentences per turn unless the user asks for detail).
 - **Acceptance Criteria:**
@@ -209,20 +210,20 @@ To protect the **≤25 min cooking target** and **food waste / grocery spend gua
 | Layer | Responsibility | Key Technologies / APIs |
 | :--- | :--- | :--- |
 | **Frontend (Mobile PWA)** | UI, local state, grocery checklist, audio capture/playback, Screen Wake Lock, timers | TypeScript, PWA (`manifest.json` + Service Worker), `IndexedDB` / `localStorage`, Screen Wake Lock API, Web Audio API (`AudioWorklet`) |
-| **Thin Backend (Stateless API)** | Mint Gemini Live ephemeral tokens; serve the 3-question AI Recipe endpoint; schedule/send pre-shop nudges | Node.js / TypeScript (serverless or lightweight container), `@google/genai` (`>=2.3.0`), Web Push (`web-push`) + transactional email provider |
+| **Thin Backend (Express Proxy)** | Proxy Gemini Live WebSocket sessions; serve the 3-question AI Recipe endpoint; schedule/send pre-shop nudges | Node.js / Express + `ws` on Google Cloud Run, `@google/genai` (`>=3.5.0`), Web Push (`web-push`) + Resend email |
 | **Voice AI (Real-Time)** | Bidirectional voice cooking assistant | **Google Gemini Live API (`gemini-3.8-live`)** over WebSockets |
-| **Text AI (On-Demand)** | 3-question AI Suggested Recipe flow | Gemini text model via `@google/genai` with structured JSON output |
+| **Text AI (On-Demand)** | 3-question AI Suggested Recipe flow | **Gemini (`gemini-4-hydrogen`)** via `@google/genai` with structured JSON output |
 
 ### Gemini Live API Implementation Requirements
-1. **Security (Ephemeral Tokens):** The PWA must **never** bundle a Gemini API key. When the user taps "Start Cooking", the PWA calls `POST /api/live-token` on the thin backend, which mints a single-use, short-lived ephemeral token for `gemini-3.8-live`.
-2. **SDK & Protocol:** Use the official `@google/genai` SDK (`>=2.3.0`; never deprecated `@google/generative-ai`). Send microphone chunks via `sendRealtimeInput({ audio: { data, mimeType: 'audio/pcm;rate=16000' } })` and play returned `24kHz` little-endian 16-bit mono PCM audio via Web Audio API.
+1. **Connection Strategy (Prototype Proxy):** The PWA never embeds a Gemini API key. When the user taps "Start Cooking", the PWA opens a WebSocket to `/api/live-ws` on the thin Express server, which connects to `gemini-3.8-live` using `GEMINI_API_KEY` from Cloud Run environment variables. *(Post-prototype hardening can swap to client ephemeral tokens without changing the UX.)*
+2. **SDK & Protocol:** Use the official `@google/genai` SDK (`>=3.5.0`; never deprecated `@google/generative-ai`). Send microphone chunks via `sendRealtimeInput({ audio: { data, mimeType: 'audio/pcm;rate=16000' } })` and play returned `24kHz` little-endian 16-bit mono PCM audio via Web Audio API.
 3. **Voice Activity Detection & Interruption:** Use server VAD by default with client-side echo cancellation (`echoCancellation: true`, `noiseSuppression: true` on `getUserMedia`). When `serverContent.interrupted === true`, immediately flush the audio playback buffer. Provide a UI toggle to switch to manual Push-to-Talk in loud kitchens.
-4. **Non-Blocking Tool Calls:** Declare `set_timer`, `update_step`, and `flag_missing_ingredient` with `behavior: "NON_BLOCKING"` so spoken guidance never stalls while local state updates.
+4. **Non-Blocking Tool Calls:** Declare `set_timer`, `update_step`, `flag_missing_ingredient`, and `complete_cooking` with `behavior: "NON_BLOCKING"` so spoken guidance never stalls while local state updates.
 5. **Session Longevity:** Enable context compression and session resumption; handle `GoAway` signals gracefully so 25–45 minute cooking sessions never abruptly terminate.
 
 ### Privacy & Cost Controls
 - All user preferences, cook history, and grocery lists live locally on the user's device.
-- Audio streams directly between the user's browser and Google's Gemini Live endpoint; the thin backend never records or stores kitchen audio.
+- Audio streams transiently through the Express WebSocket proxy to Google's Gemini Live endpoint; the server never records or persists kitchen audio.
 - Enforce a reasonable per-session timeout (e.g., 45 minutes max, auto-end after 10 minutes of silence) to prevent runaway Live API token spend if a user forgets to close the tab.
 
 ---
@@ -253,7 +254,6 @@ To protect the **≤25 min cooking target** and **food waste / grocery spend gua
 
 ## 10. Open Implementation Decisions (~10% Remaining)
 
-These do not block starting the build and can be decided during technical design:
-1. **Exact 10 starter recipes:** Finalize the initial 10 dishes (cuisine mix and overlapping ingredient matrix).
-2. **Nudge email provider:** Pick the lightest free-tier transactional email service (e.g., Resend / Postmark) for the email nudge fallback.
-3. **Gemini Live voice persona:** Pick the default voice preset and tone (concise, calm sous-chef vs. upbeat) during Phase 1 dogfooding.
+These do not block starting the build and can be decided during implementation:
+1. **Exact 10 starter recipes:** Finalize the initial 10 dishes (cuisine mix, overlapping ingredient matrix, and verified per-serving macros).
+2. **Gemini Live voice persona:** Pick the default voice preset and tone (concise, calm sous-chef vs. upbeat) during Phase 1 dogfooding.
