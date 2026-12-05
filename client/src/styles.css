@@ -135,13 +135,20 @@
 }
 
 @layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-display: "Instrument Serif", Georgia, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
   html,
   body {
     min-height: 100%;
     background-color: var(--theme-bg);
     color: var(--theme-fg);
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
     transition: background-color 180ms ease, color 180ms ease;
   }
 
@@ -164,4 +171,24 @@
 
 .card-surface {
   box-shadow: var(--theme-card-shadow);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+@keyframes pulse-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.25;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
