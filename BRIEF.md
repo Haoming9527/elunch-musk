@@ -45,3 +45,7 @@ If it goes wrong: ingredients are missing, so you see what you still need to buy
 ## Open questions
 - Whether anyone else has this problem; all evidence so far is your own (the 3-person test has not been run yet).
 - *(Resolved in [Q.md](./Q.md) & [PRD.md](./PRD.md): v1 is strictly for a solo home cook prepping lunches & dinners; Target and Guardrails are set above.)*
+
+## Post-MVP Polish (Slice 4)
+- **Interactive 3D Kitchen (`List Mode | 3D Mode`)** on `/groceries` — spatially scan an open 3D Fridge & Pantry and tap items to toggle **Have** (solid) vs **Buy** (translucent ghost), feeding directly into the spiral Shopping List notepad.
+- **Explodable 3D Dishes** on `/plan` and `/cook/$recipeId` — inspect any starter or AI-generated dish's layers (`Base → Protein → Greens → Sauce/Garnish`) with a 1-tap toggle and `0–100%` scrub slider.

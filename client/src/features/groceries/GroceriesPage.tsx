@@ -8,8 +8,10 @@ import {
   type VendorOffer,
 } from "@elunch/shared";
 import { Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { IngredientThumb } from "../../components/IngredientThumb";
+
+const Kitchen3DView = lazy(() => import("./Kitchen3DView"));
 import {
   buildWhatsAppShareUrl,
   formatShoppingListText,
@@ -355,6 +357,7 @@ export function GroceriesPage() {
   const [groceriesState, setGroceriesState] = useState<GroceriesState>(() =>
     getGroceriesState(),
   );
+  const [viewMode, setViewMode] = useState<"list" | "3d">("list");
   const [newItemText, setNewItemText] = useState("");
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
   const [exportStatus, setExportStatus] = useState<string | null>(null);
@@ -424,6 +427,15 @@ export function GroceriesPage() {
         checkedInCart: prev.checkedInCart.filter((itemKey) => itemKey !== key),
       };
     });
+  };
+
+  const handleMarkAllHave = () => {
+    const allKeys = items.map((item) => item.key);
+    updateGroceriesState((prev) => ({
+      ...prev,
+      checkedOwned: allKeys,
+      checkedInCart: [],
+    }));
   };
 
   const handleResetAllToBuy = () => {
@@ -629,8 +641,73 @@ export function GroceriesPage() {
         </button>
       </form>
 
-      {/* Kitchen Check: Fridge & Pantry */}
-      {groupedByZone.length === 0 ? (
+      {/* List Mode | 3D Mode Segmented Toggle */}
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          Kitchen Check
+        </span>
+        <div
+          role="tablist"
+          aria-label="Kitchen view mode"
+          className="inline-flex items-center rounded-xl border border-slate-800 bg-slate-900/90 p-1 shadow-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "list"}
+            onClick={() => setViewMode("list")}
+            className={
+              viewMode === "list"
+                ? "rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-white shadow-xs transition"
+                : "rounded-lg px-3 py-1 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-slate-100"
+            }
+          >
+            List Mode
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "3d"}
+            onClick={() => setViewMode("3d")}
+            className={
+              viewMode === "3d"
+                ? "rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-white shadow-xs transition"
+                : "rounded-lg px-3 py-1 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-slate-100"
+            }
+          >
+            3D Mode
+          </button>
+        </div>
+      </div>
+
+      {/* Kitchen Check: 3D Mode or Fridge & Pantry List */}
+      {viewMode === "3d" ? (
+        <Suspense
+          fallback={
+            <section
+              aria-label="Loading 3D kitchen"
+              className="card-surface flex h-[430px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center"
+            >
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400" />
+              <p className="text-sm font-semibold text-slate-200">
+                Opening 3D Fridge &amp; Pantry…
+              </p>
+              <p className="text-xs text-slate-400">
+                Arranging your ingredients on the shelves
+              </p>
+            </section>
+          }
+        >
+          <Kitchen3DView
+            items={items}
+            ownedKeys={groceriesState.checkedOwned}
+            onToggleOwned={handleToggleOwned}
+            onMarkAllHave={handleMarkAllHave}
+            onResetAllBuy={handleResetAllToBuy}
+            onFallbackToList={() => setViewMode("list")}
+          />
+        </Suspense>
+      ) : groupedByZone.length === 0 ? (
         <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-center">
           <p className="text-sm font-medium text-slate-300">
             No ingredients on your list yet.

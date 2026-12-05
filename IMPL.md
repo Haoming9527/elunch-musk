@@ -347,19 +347,20 @@ flowchart LR
 **Goal:** Elevate the app's skeuomorphic, tactile identity with spatial 3D views for kitchen inventory checking and layered dish inspection—sharing 100% of the existing state and shopping list logic (PRD Section 10; design exploration in [UI-IDEAS.md](./UI-IDEAS.md)).
 
 **Scope:**
-- **3D Rendering Stack:** Lightweight Three.js (`three` + `@react-three/fiber` + `@react-three/drei`, lazy-loaded via `React.lazy` so initial PWA bundle stays fast and List Mode incurs zero 3D overhead).
+- **3D Rendering Stack:** Vanilla Three.js (`three` + `OrbitControls` in lazy-loaded React wrappers via `React.lazy` — zero React 19 peer-dep risk, small bundle, fast deterministic raycasting; locked in `Q.md` EQ6).
 - **Groceries 3D Mode (`client/src/features/groceries/Kitchen3DView.tsx`):**
   - Add a **List Mode | 3D Mode** segmented tab toggle at the top of the Kitchen Check section in `GroceriesPage.tsx`.
-  - Render an open-door **3D Fridge** (top/cold zones: Produce, Protein, Dairy) and an open-door **3D Pantry Cupboard** (dry shelves: Pantry items) with stylized, low-poly procedural/GLB ingredient meshes placed cleanly on shelves.
+  - Render an open-door **3D Fridge** (top/cold zones: Produce, Protein, Dairy) and an open-door **3D Pantry Cupboard** (dry shelves: Pantry items) with stylized low-poly procedural ingredient meshes (`client/src/lib/three/kitchenMeshes.ts`) placed cleanly on shelves.
+  - Camera preset pills: **`Fridge` | `Pantry` | `Both`** (defaulting to **`Fridge`** on mobile for big tap targets) + 1-tap **"Mark All Have" / "Reset"** toolbar helper.
   - **Click-to-Toggle (`Have` ↔ `Buy`):**
     - Clicking any 3D item calls the exact same `handleToggleOwned(item.key)` handler as List Mode.
     - Items marked **Don't have / Buy** render **grayed out and translucent** (`opacity: 0.35`, desaturated material) to visually signal missing stock; items marked **Have** render solid and full-color.
-  - **Hover Label:** Pointer hover (and tap-highlight on touch) displays a crisp floating HTML overlay (`<Html>`) with the ingredient's name, quantity, and current Have/Buy state.
+  - **Hover Label:** Pointer hover (and tap-highlight on touch) displays a crisp floating HTML overlay pill with the ingredient's name, quantity, and current Have/Buy state.
   - **Live Sync:** Toggling items in 3D Mode immediately updates the **Shopping List notepad** and spend estimate below.
 - **Explodable 3D Dishes (`client/src/features/plan/ExplodableDish3D.tsx`):**
   - Add a **"3D Layers"** toggle on dish cards (`/plan` carousel and `/cook/$recipeId` pre-cook glance).
-  - Model each starter recipe as 3–5 ordered culinary layers (Base → Protein → Greens → Sauce/Garnish) with an **Assembled ↔ Exploded** toggle/slider that smoothly interpolates vertical `Y` offsets.
-  - In exploded state, render clean leader lines / floating labels showing each layer's ingredients and macro contribution (`C / F / P`).
+  - Dynamically decompose all 10 starter recipes **and AI-generated recipes** (`client/src/lib/three/dishLayers.ts`) into 3–5 ordered culinary layers (Base → Protein → Greens → Sauce/Garnish) with both a **1-tap Explode / Assemble** toggle AND a smooth **`0%–100%` scrub slider**.
+  - In exploded state, render clean floating callout labels showing each layer's ingredients and macro contribution (`C / F / P`).
 - **Performance & Fallback Guardrails:**
   - Lazy-load the 3D chunk only when the user taps **3D Mode** or **3D Layers**.
   - Graceful fallback to List Mode / 2D photo if WebGL is unavailable or `prefers-reduced-motion` is enabled.

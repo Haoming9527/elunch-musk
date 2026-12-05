@@ -195,3 +195,19 @@
 4. Contract-driven bar: Zod schemas + API contract tests + live Gemini smoke test script
 
 **Answer:** Keep tests to smoke tests only.
+
+---
+
+## Slice 4 (Post-MVP) — Interactive 3D Kitchen & Explodable Dishes
+
+### EQ6. 3D Rendering Stack (React 19 Compatibility)
+**Answer:** Vanilla Three.js (`three` + `OrbitControls` inside lazy-loaded React wrappers via `React.lazy`) — zero React 19 peer-dependency friction, small bundle, deterministic raycasting & animation.
+
+### EQ7. Mobile 3D Fridge & Pantry Framing
+**Answer:** Single 3D stage with quick camera preset pills (**`Fridge`** | **`Pantry`** | **`Both`**), defaulting to **`Fridge`** for comfortable mobile tap targets.
+
+### EQ8. 3D Mode Initial Stock Helper
+**Answer:** Keep fresh grocery items defaulting to **Buy** (desaturated translucent ghost in 3D), plus add a 1-tap **"Mark All Have"** / **"Reset"** bulk helper in the 3D toolbar.
+
+### EQ9. Explodable 3D Dish Controls & Coverage
+**Answer:** Provide both a 1-tap **Explode / Assemble** toggle AND a smooth **`0%–100%` scrub slider**, dynamically supporting all 10 starter recipes and any AI-generated recipes.
