@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
 import { MacroPills, RecipeImage } from "./components/Macros";
+import { GroceriesPage } from "./features/groceries/GroceriesPage";
 import { PlanPage } from "./features/plan/PlanPage";
 import { SetupPage } from "./features/setup/SetupPage";
 import { getAllRecipes, getPlan, getSettings } from "./store/localStore";
@@ -165,16 +166,6 @@ function HomePage() {
         </div>
       </section>
     </div>
-  );
-}
-
-function GroceriesPage() {
-  return (
-    <PlaceholderCard
-      slice="Coming in Slice 2 & 5"
-      title="Deduplicated Groceries"
-      description="Merged weekly ingredients grouped by aisle with Already Have / In Cart toggles, plus pre-shop calendar, email, and Web Push nudges."
-    />
   );
 }
 

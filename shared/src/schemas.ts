@@ -1,10 +1,13 @@
 import { z } from "zod";
 
+export const GROCERY_CATEGORIES = ["Produce", "Protein", "Dairy", "Pantry"] as const;
+export type GroceryCategory = (typeof GROCERY_CATEGORIES)[number];
+
 export const IngredientSchema = z.object({
   name: z.string(), // normalized lowercase for merging, e.g. "scallions"
   quantity: z.number().positive(),
   unit: z.string(), // e.g. "g", "tbsp", "stalks", "pcs"
-  category: z.enum(["Produce", "Protein", "Pantry", "Dairy"]),
+  category: z.enum(GROCERY_CATEGORIES),
   substitutes: z.array(z.string()).default([]),
 });
 
@@ -91,3 +94,48 @@ export type CookLogEntry = z.infer<typeof CookLogEntrySchema>;
 export const CookLogSchema = z.array(CookLogEntrySchema);
 
 export type CookLog = z.infer<typeof CookLogSchema>;
+
+export const VendorListingSchema = z.object({
+  title: z.string(),
+  url: z.string(),
+  priceSgd: z.number().nullable(),
+  weight: z.string().nullable(),
+  pricePer100gSgd: z.number().nullable(),
+});
+
+export type VendorListing = z.infer<typeof VendorListingSchema>;
+
+export const VendorOfferSchema = z.object({
+  vendorKey: z.enum(["fairprice", "shopee", "lazada", "redmart"]),
+  vendorLabel: z.string(),
+  searchUrl: z.string(),
+  bestListing: VendorListingSchema.nullable(),
+});
+
+export type VendorOffer = z.infer<typeof VendorOfferSchema>;
+
+export const GroceryCatalogMatchSchema = z.object({
+  matchedIngredient: z.string(),
+  bestPriceSgd: z.number().nullable(),
+  bestVendorLabel: z.string().nullable(),
+  bestProductTitle: z.string().nullable(),
+  bestProductUrl: z.string().nullable(),
+  bestWeight: z.string().nullable(),
+  pricePer100gSgd: z.number().nullable(),
+  vendorOffers: z.array(VendorOfferSchema),
+});
+
+export type GroceryCatalogMatch = z.infer<typeof GroceryCatalogMatchSchema>;
+
+export const GroceryItemSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  quantity: z.number().positive().nullable(),
+  unit: z.string(),
+  category: z.enum(GROCERY_CATEGORIES),
+  recipeTitles: z.array(z.string()),
+  isCarriedOver: z.boolean(),
+  catalogMatch: GroceryCatalogMatchSchema.optional(),
+});
+
+export type GroceryItem = z.infer<typeof GroceryItemSchema>;

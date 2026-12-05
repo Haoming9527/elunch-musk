@@ -134,3 +134,27 @@ Run the relevant slice checklists below whenever a new vertical slice is impleme
 - [ ] Tap any dish's **"Start Cooking"** / card link.
   - **Expected:** Navigates to `/cook/<recipeId>` displaying that recipe's actual title and macros.
 
+---
+
+### Slice 2A: Deduplicated Grocery Checklist & Pantry Check-Off
+
+#### 1. Deduplication & Aisle Grouping (`/groceries`)
+- [ ] With a weekly plan active (e.g., 3+ dishes sharing `garlic`, `scallions`, or `soy sauce`), open `/groceries`.
+  - **Expected:** Shared ingredients merge into single summed rows (e.g., `4 cloves` garlic) grouped under `Produce`, `Protein`, `Dairy`, and `Pantry`, with an **`X left to buy`** count badge and estimated SGD spend pill.
+
+#### 2. Pantry Check-Off, In-Cart & Plan Swap Persistence
+- [ ] Tap **"Have"** (or the item row) on 3 items.
+  - **Expected:** Those items strike through, sink to the bottom of their aisle group, and decrement the **`X left to buy`** badge.
+- [ ] Tap **"Cart"** on 1 remaining item.
+  - **Expected:** Marks it in-cart (emerald state) and decrements **`X left to buy`**.
+- [ ] Go to `/plan`, swap one dish via the carousel or **Swap** button, and return to `/groceries`.
+  - **Expected:** Ingredient quantities recalculate for the updated plan while preserving **"Already have"** state for unchanged ingredients.
+- [ ] Reload the page (`Cmd+R` / `F5`).
+  - **Expected:** Checked states and any added missing items persist from `localStorage`.
+
+#### 3. Singapore Vendor Pricing & Carried-Over Items
+- [ ] Tap the SGD price pill (e.g., `~S$3.00 · FairPrice`) on a matched ingredient.
+  - **Expected:** Expands vendor offers (FairPrice, RedMart, Shopee SG, Lazada SG) with real SGD prices and direct external search/product links from `output/meal-prep-foods.json`.
+- [ ] Add an item via the quick **"+ Add item"** bar and confirm it appears with a `Carried over` badge and persists across reloads.
+
+
