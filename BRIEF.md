@@ -14,8 +14,8 @@ This is for people at home or the office who want to eat lunch, and it hurts whe
 ## Success
 - **Metric:** time and mental effort spent on meal prep each day
 - **Today:** about 1 hour per day
-- **Target:** not set
-- **Must not get worse:** not set
+- **Target:** ≤30 min/day total (≤5 min/day amortized weekly planning + ≤25 min active cooking)
+- **Must not get worse:** food waste and weekly grocery spend
 
 ## Riskiest bet
 That the real blocker is timing: by the time you think about it, it is too late, so an advance nudge to buy the right groceries and hands-free steps while cooking will save time and effort.
@@ -27,12 +27,14 @@ That the real blocker is timing: by the time you think about it, it is too late,
 1. As someone prepping at home, I am told what to buy before the weekly shop. Done when the list reaches me before I shop.
 2. As someone prepping, I ask out loud for the next step. Done when I finish a dish without unlocking my phone.
 3. As someone prepping, I am offered a new dish and can opt out. Done when I cook one meal I hadn't cooked before.
+4. As someone prepping, I see and track the macros (carbs, fats, protein) for every meal. Done when every planned and cooked meal records its carbs, fats, and protein.
 
 ## Walkthrough
 1. Earlier in the week, your phone pings about buying X, Y, Z.
 2. At prep time the ingredients are in the fridge.
 3. You ask out loud for the next step, hands free.
 4. It offers a new dish and you choose whether to try it.
+5. Each planned and cooked meal automatically tracks its macros (carbs, fats, and protein).
 If it goes wrong: ingredients are missing, so you see what you still need to buy, or you unlock the phone with oily fingers.
 
 ## Not building
@@ -41,6 +43,5 @@ If it goes wrong: ingredients are missing, so you see what you still need to buy
 - A screen-led step-by-step view.
 
 ## Open questions
-- Who this is for: the office group, or you prepping at home. Your walkthrough is the second.
-- Target and what must not get worse are both blank.
-- Whether anyone else has this problem; all evidence so far is your own.
+- Whether anyone else has this problem; all evidence so far is your own (the 3-person test has not been run yet).
+- *(Resolved in [Q.md](./Q.md) & [PRD.md](./PRD.md): v1 is strictly for a solo home cook prepping lunches & dinners; Target and Guardrails are set above.)*

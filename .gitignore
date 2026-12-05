@@ -1,11 +1,13 @@
-node_modules
+node_modules/
 .DS_Store
-dist
-dist-ssr
-*.local
+dist/
+**/dist/
+.data/
 .env
 .env.local
 .env.*.local
+*.local
+*.tsbuildinfo
 .nitro
 .tanstack
 .wrangler

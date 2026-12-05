@@ -1,0 +1,61 @@
+import { z } from "zod";
+
+export const IngredientSchema = z.object({
+  name: z.string(), // normalized lowercase for merging, e.g. "scallions"
+  quantity: z.number().positive(),
+  unit: z.string(), // e.g. "g", "tbsp", "stalks", "pcs"
+  category: z.enum(["Produce", "Protein", "Pantry", "Dairy"]),
+  substitutes: z.array(z.string()).default([]),
+});
+
+export type Ingredient = z.infer<typeof IngredientSchema>;
+
+export const RecipeStepSchema = z.object({
+  index: z.number().int().positive(),
+  instruction: z.string(), // atomic, <=25 words, voice-friendly
+  timerSeconds: z.number().int().positive().nullable(),
+});
+
+export type RecipeStep = z.infer<typeof RecipeStepSchema>;
+
+export const MacrosSchema = z.object({
+  carbsGrams: z.number().nonnegative(),
+  fatsGrams: z.number().nonnegative(),
+  proteinGrams: z.number().nonnegative(),
+});
+
+export type Macros = z.infer<typeof MacrosSchema>;
+
+export const RecipeSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  activeMinutes: z.number().int().max(25),
+  servings: z.literal(1),
+  macros: MacrosSchema,
+  source: z.enum(["curated", "ai"]),
+  tags: z.array(z.string()),
+  ingredients: z.array(IngredientSchema),
+  steps: z.array(RecipeStepSchema),
+});
+
+export type Recipe = z.infer<typeof RecipeSchema>;
+
+export const UserSettingsSchema = z.object({
+  shopDay: z.number().int().min(0).max(6), // 0=Sun..6=Sat
+  shopTime: z.string(), // "10:00"
+  nudgeLeadHours: z.number().default(16), // default: evening before
+  mealsPerWeek: z.number().int().min(1).max(14).default(5),
+  dietaryExclusions: z.array(z.string()).default([]),
+  timezone: z.string(),
+  email: z.string().email().optional(),
+  pushEnabled: z.boolean().default(false),
+});
+
+export type UserSettings = z.infer<typeof UserSettingsSchema>;
+
+export const HealthResponseSchema = z.object({
+  ok: z.literal(true),
+  ts: z.string(),
+});
+
+export type HealthResponse = z.infer<typeof HealthResponseSchema>;
